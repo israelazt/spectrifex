@@ -84,7 +84,7 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::FakeClock;
+    use crate::testing::ManualClock;
 
     #[test]
     fn help_is_the_default_and_status_takes_its_options() {
@@ -108,7 +108,7 @@ mod tests {
     fn version_writes_the_line_the_install_contract_expects() {
         assert_eq!(Command::parse(&["--version"]).unwrap(), Command::Version);
         assert!(Command::parse(&["--version", "--json"]).is_err());
-        let service = StatusService::new(FakeClock::ticking(1));
+        let service = StatusService::new(ManualClock::ticking(1));
         let out = Command::Version.run(&service);
         assert!(out.ok);
         assert_eq!(
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn status_prints_the_report() {
-        let service = StatusService::new(FakeClock::ticking(2));
+        let service = StatusService::new(ManualClock::ticking(2));
         let out = Command::Status { json: false }.run(&service);
         assert!(out.ok && out.text.contains("2 ms"), "{}", out.text);
     }

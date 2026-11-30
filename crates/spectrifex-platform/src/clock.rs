@@ -1,7 +1,8 @@
-//! The clock of the system: a monotonic time and waiting.
+//! The clock of the system: a monotonic time.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
+use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
 
 pub struct SystemClock {
@@ -23,11 +24,8 @@ impl Default for SystemClock {
 }
 
 impl Clock for SystemClock {
-    fn monotonic(&self) -> Duration {
-        self.start.elapsed()
-    }
-
-    fn sleep(&self, time: Duration) {
-        std::thread::sleep(time);
+    fn monotonic(&self) -> MediaTime {
+        let micros = self.start.elapsed().as_micros();
+        MediaTime::from_micros(i64::try_from(micros).unwrap_or(i64::MAX))
     }
 }
