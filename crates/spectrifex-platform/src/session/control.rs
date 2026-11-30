@@ -31,6 +31,10 @@ pub struct Control {
     /// The serial of the latest seek: what belongs to an older one is thrown
     /// away.
     serial: AtomicU64,
+    /// One more than the serial whose first picture is there; 0 before any.
+    picture: AtomicU64,
+    /// The user wants it to move.
+    playing: AtomicBool,
     seek: Mutex<SeekRequest>,
     news: Mutex<Vec<SessionEvent>>,
     pub stats: Mutex<PlaybackStats>,
@@ -49,6 +53,8 @@ impl Control {
         Self {
             stopping: AtomicBool::new(false),
             serial: AtomicU64::new(0),
+            picture: AtomicU64::new(0),
+            playing: AtomicBool::new(false),
             seek: Mutex::default(),
             news: Mutex::default(),
             stats: Mutex::default(),
@@ -71,6 +77,20 @@ impl Control {
         self.serial.load(Ordering::SeqCst)
     }
 
+    pub fn set_playing(&self, on: bool) {
+        self.playing.store(on, Ordering::SeqCst);
+    }
+
+    pub fn playing(&self) -> bool {
+        self.playing.load(Ordering::SeqCst)
+    }
+
+    /// Whether the first picture (or sound) after the seek of `serial` is
+    /// there. The sound does not start before the picture it goes with.
+    pub fn arrived_at(&self, serial: u64) -> bool {
+        self.picture.load(Ordering::SeqCst) == serial + 1
+    }
+
     /// The system time the master clock counts with.
     pub fn now(&self) -> MediaTime {
         let micros = self.epoch.elapsed().as_micros();
@@ -83,6 +103,7 @@ impl Control {
         if serial != self.serial() {
             return;
         }
+        self.picture.store(serial + 1, Ordering::SeqCst);
         if serial == 0 {
             return self.tell(SessionEvent::FirstFrame);
         }

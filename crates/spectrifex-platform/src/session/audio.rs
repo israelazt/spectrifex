@@ -206,12 +206,14 @@ impl AudioThread {
         let samples = &mut self.stretch.samples;
         self.device.write(frames, |out| samples.take(out))?;
         let queued = self.device.padding()?;
-        if self.playing && !self.started && queued > 0 {
+        // The sound waits for the picture that goes with it.
+        let ready = self.setup.leads || self.setup.control.arrived_at(self.stretch.serial);
+        if self.playing && ready && !self.started && queued > 0 {
             self.device.start()?;
             self.started = true;
             self.setup.control.clock.start(self.setup.control.now());
         }
-        if self.playing && !self.started && self.stretch.drained {
+        if self.playing && ready && !self.started && self.stretch.drained {
             // Nothing left to hear from here: the clock goes on by itself.
             self.setup.control.clock.start(self.setup.control.now());
         }

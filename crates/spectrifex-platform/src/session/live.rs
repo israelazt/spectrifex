@@ -32,6 +32,24 @@ pub struct Shared {
     pub frames_bell: Arc<Event>,
     /// The time of the frame on screen, in microseconds.
     pub shown: AtomicI64,
+    /// Rings the audio thread; `None` without sound.
+    audio_bell: Option<Arc<Event>>,
+}
+
+impl Shared {
+    /// Whoever shows the video has put up the first picture after the seek of
+    /// `serial` (0: after opening). What waited for it can start.
+    pub fn picture_arrived(&self, serial: u64) {
+        let control = &self.control;
+        control.arrived(serial);
+        match &self.audio_bell {
+            Some(bell) => bell.set(),
+            None if control.playing() && control.arrived_at(serial) => {
+                control.clock.start(control.now());
+            }
+            None => {}
+        }
+    }
 }
 
 /// The way to the audio thread.
@@ -112,6 +130,7 @@ impl FfmpegSession {
             frames: Arc::new(BoundedQueue::new(FRAMES_AHEAD, ring(&frames_bell))),
             frames_bell,
             shown: AtomicI64::new(0),
+            audio_bell: played.audio.map(|_| Arc::clone(&audio_bell)),
         });
         let mut session = Self {
             info: opened.info,
@@ -210,17 +229,19 @@ impl MediaSession for FfmpegSession {
     }
 
     fn play(&mut self) {
+        let control = &self.shared.control;
+        control.set_playing(true);
         match &self.audio {
             Some(audio) => audio.send(AudioOrder::Play),
-            None => {
-                let control = &self.shared.control;
-                control.clock.start(control.now());
-            }
+            // Without a picture yet, the picture will start the clock.
+            None if control.arrived_at(control.serial()) => control.clock.start(control.now()),
+            None => {}
         }
         self.shared.frames_bell.set();
     }
 
     fn pause(&mut self) {
+        self.shared.control.set_playing(false);
         match &self.audio {
             Some(audio) => audio.send(AudioOrder::Pause),
             None => {
@@ -231,8 +252,19 @@ impl MediaSession for FfmpegSession {
         self.shared.frames_bell.set();
     }
 
-    // The seek is task 4.5's.
-    fn seek(&mut self, _target: MediaTime, _exact: bool) {}
+    fn seek(&mut self, target: MediaTime, exact: bool) {
+        let control = &self.shared.control;
+        // The serial first: whoever the next lines wake sees the new one.
+        control.request_seek(target, exact);
+        // Stopped at the target until the sound, or the first picture, is there.
+        control.clock.set(target);
+        self.shared
+            .shown
+            .store(target.as_micros(), Ordering::SeqCst);
+        self.packets.interrupt();
+        self.shared.frames.flush();
+        self.tell_audio(AudioOrder::Seek);
+    }
 
     fn set_volume(&mut self, gain: f32, muted: bool) {
         self.tell_audio(AudioOrder::Volume(gain, muted));
