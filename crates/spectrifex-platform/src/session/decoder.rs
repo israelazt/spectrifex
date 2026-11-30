@@ -15,7 +15,7 @@ use crate::ffmpeg::{
 use crate::gpu::Gpu;
 
 /// The surfaces the decoder needs beyond its own: the ones queued and on screen.
-const EXTRA_SURFACES: i32 = 4;
+const EXTRA_SURFACES: i32 = 6;
 
 /// What a decoder gives when asked.
 pub enum Received {

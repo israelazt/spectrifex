@@ -30,7 +30,7 @@ impl Default for MasterClock {
 }
 
 impl MasterClock {
-    fn speed(&self) -> f64 {
+    pub fn speed(&self) -> f64 {
         f64::from_bits(self.speed.load(Ordering::SeqCst))
     }
 

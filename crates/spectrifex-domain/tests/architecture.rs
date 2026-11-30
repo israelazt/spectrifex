@@ -83,12 +83,14 @@ fn each_crate_depends_only_on_what_the_layers_allow() {
         ("spectrifex-app", &["spectrifex-domain"]),
         (
             "spectrifex",
-            // `windows` only for what src/os/windows.rs asks of the system.
+            // `windows` only for what src/os/windows.rs asks of the system;
+            // `winit` is the window and its events.
             &[
                 "spectrifex-domain",
                 "spectrifex-platform",
                 "spectrifex-app",
                 "windows",
+                "winit",
             ],
         ),
     ];

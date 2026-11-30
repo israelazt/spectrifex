@@ -13,7 +13,7 @@ use spectrifex_domain::tracks::pick_audio;
 use super::control::Waker;
 use super::demux::Played;
 use super::frame::Timeline;
-use super::live::FfmpegSession;
+use super::live::{FfmpegSession, Screen};
 use super::read_info::{media_info, start_time};
 use crate::ffmpeg::{init_logging, FormatCtx, Parameters};
 use crate::gpu::Gpu;
@@ -26,6 +26,8 @@ pub struct FfmpegOpener {
     gpu: OnceCell<Arc<Gpu>>,
     /// Rung when a session has news.
     waker: Waker,
+    /// Where the video is shown; the console has none.
+    screen: Option<Arc<dyn Screen>>,
 }
 
 impl Default for FfmpegOpener {
@@ -47,7 +49,16 @@ impl FfmpegOpener {
         Self {
             gpu: OnceCell::new(),
             waker,
+            screen: None,
         }
+    }
+
+    /// For the window whose screen draws with `gpu`.
+    pub fn on_screen(gpu: Arc<Gpu>, screen: Arc<dyn Screen>, waker: Waker) -> Self {
+        let mut opener = Self::with_waker(waker);
+        opener.gpu = OnceCell::from(gpu);
+        opener.screen = Some(screen);
+        opener
     }
 
     pub(super) fn gpu(&self) -> Result<Arc<Gpu>, String> {
@@ -66,7 +77,11 @@ impl MediaOpener for FfmpegOpener {
             Some(_) => Some(self.gpu()?),
             None => None,
         };
-        let session = FfmpegSession::start(opened, gpu, Arc::clone(&self.waker))?;
+        let has_video = gpu.is_some();
+        let mut session = FfmpegSession::start(opened, gpu, Arc::clone(&self.waker))?;
+        if let Some(screen) = self.screen.as_ref().filter(|_| has_video) {
+            session.show_on(Arc::clone(screen));
+        }
         Ok(Box::new(session))
     }
 }

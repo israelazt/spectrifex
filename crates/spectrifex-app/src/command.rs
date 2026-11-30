@@ -105,7 +105,7 @@ impl Command {
                 Ok(report) => Output::done(report.to_text()),
                 Err(reason) => Output::failed(reason),
             },
-            Self::Window(_) => Output::failed("la ventana todavía no existe"),
+            Self::Window(_) => Output::failed("la ventana la abre el programa"),
         }
     }
 }

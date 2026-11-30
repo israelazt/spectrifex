@@ -2,8 +2,7 @@
 //! screen, so a frame never leaves it.
 
 mod device;
-// The presenter (task 5.3) puts it on the screen; until then only its test does.
-#[allow(dead_code)]
 mod painter;
 
 pub use device::Gpu;
+pub use painter::{Picture, Target, VideoPainter};

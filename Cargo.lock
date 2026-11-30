@@ -1130,6 +1130,7 @@ dependencies = [
  "spectrifex-domain",
  "spectrifex-platform",
  "windows",
+ "winit",
 ]
 
 [[package]]

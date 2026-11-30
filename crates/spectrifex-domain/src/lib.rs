@@ -13,6 +13,7 @@ pub mod keys;
 pub mod layout;
 pub mod log;
 pub mod media;
+pub mod media_files;
 pub mod media_report;
 pub mod model;
 pub mod playback;

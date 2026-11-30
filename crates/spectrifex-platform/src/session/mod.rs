@@ -39,7 +39,15 @@ mod upload;
 #[cfg(windows)]
 mod video;
 
+#[cfg(windows)]
+pub use control::{lock, Waker};
 #[cfg(all(test, windows))]
 pub use first_frame::first_frame;
 #[cfg(windows)]
+pub use frame::DecodedFrame;
+#[cfg(windows)]
+pub use live::{Screen, Shared};
+#[cfg(windows)]
 pub use open::FfmpegOpener;
+#[cfg(windows)]
+pub use video::FrameItem;

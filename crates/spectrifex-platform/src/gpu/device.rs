@@ -11,8 +11,6 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION,
 };
 
-// The video interfaces are the presenter's (task 5.2).
-#[allow(dead_code)]
 pub struct Gpu {
     pub device: ID3D11Device,
     /// The immediate context, protected: several threads use it.

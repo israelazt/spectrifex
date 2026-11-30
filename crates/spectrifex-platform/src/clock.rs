@@ -5,6 +5,7 @@ use std::time::Instant;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
 
+#[derive(Clone, Copy)]
 pub struct SystemClock {
     start: Instant,
 }

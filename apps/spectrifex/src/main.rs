@@ -3,6 +3,8 @@
 //! See `ARCHITECTURE.md`.
 
 mod os;
+#[cfg(windows)]
+mod window;
 
 #[cfg(windows)]
 fn main() {
@@ -22,9 +24,29 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if let Command::Window(file) = command {
+        std::process::exit(open_window(file));
+    }
     let output = command.run(&FfmpegOpener::new());
     println!("{}", output.text);
     std::process::exit(if output.ok { 0 } else { 1 });
+}
+
+/// The player: its log goes to a file of its data folder from here on. Gives
+/// the exit code.
+#[cfg(windows)]
+fn open_window(file: Option<std::path::PathBuf>) -> i32 {
+    let run = spectrifex_platform::data_folder().and_then(|folder| {
+        spectrifex_platform::install_file_log(&folder);
+        window::run(file, folder)
+    });
+    match run {
+        Ok(()) => 0,
+        Err(error) => {
+            spectrifex_domain::log_error!("{error}");
+            1
+        }
+    }
 }
 
 /// Spectrifex only has its system adapters for Windows so far.

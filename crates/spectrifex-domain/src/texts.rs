@@ -16,6 +16,10 @@ pub const NO_TRACKS: &str = "El archivo no tiene vídeo ni audio";
 /// The reason when a video is needed and there is none.
 pub const NO_VIDEO: &str = "El archivo no tiene vídeo";
 
+/// The two filters of the dialog that asks for a file.
+pub const MEDIA_FILTER: &str = "Vídeo y audio";
+pub const ALL_FILES_FILTER: &str = "Todos los archivos";
+
 /// The first line when a file cannot be opened.
 pub fn cannot_open(name: &str) -> String {
     format!("No se puede abrir {name}")
