@@ -1,7 +1,7 @@
 //! A file being played: its threads, and the orders passed to them. Dropping it
 //! stops them all, joins them and only then lets FFmpeg's objects go.
 
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -187,9 +187,13 @@ impl FfmpegSession {
     }
 
     fn spawn(&mut self, name: &str, run: impl FnOnce() + Send + 'static) -> Result<(), String> {
+        let counted = Running::new();
         let thread = thread::Builder::new()
             .name(name.into())
-            .spawn(run)
+            .spawn(move || {
+                let _counted = counted;
+                run();
+            })
             .map_err(|e| format!("no se pudo crear el hilo {name}: {e}"))?;
         self.threads.push(thread);
         Ok(())
@@ -199,6 +203,25 @@ impl FfmpegSession {
         if let Some(audio) = &self.audio {
             audio.send(order);
         }
+    }
+}
+
+/// The threads of all the sessions still running; the tests check they end.
+pub static RUNNING_THREADS: AtomicUsize = AtomicUsize::new(0);
+
+/// Counts one thread while it lives.
+struct Running;
+
+impl Running {
+    fn new() -> Self {
+        RUNNING_THREADS.fetch_add(1, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        RUNNING_THREADS.fetch_sub(1, Ordering::SeqCst);
     }
 }
 

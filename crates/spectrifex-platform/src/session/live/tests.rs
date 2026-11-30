@@ -4,9 +4,11 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use spectrifex_domain::ports::MediaOpener;
+
 use super::*;
-use crate::session::open::Opened;
-use crate::test_media::sample;
+use crate::session::open::{FfmpegOpener, Opened};
+use crate::test_media::{sample, working_set_bytes};
 
 pub fn open(name: &str) -> FfmpegSession {
     let opened = Opened::new(&sample(name)).unwrap();
@@ -193,4 +195,33 @@ fn a_seek_in_a_file_of_sound_alone_says_when_it_arrived() {
         "{news:?}"
     );
     assert_eq!(session.position(), MediaTime::from_micros(20_000_000));
+}
+
+#[test]
+#[ignore = "needs bench/media, a GPU and a sound card; takes minutes (tools/media_tests.ps1)"]
+fn two_hundred_sessions_end_all_their_threads_and_keep_the_memory() {
+    let opener = FfmpegOpener::new();
+    let path = sample("h264_1080p30.mp4");
+    let play_one = || {
+        let mut session = opener.open(&path).unwrap();
+        session.set_volume(0.0, true);
+        session.play();
+        sleep(Duration::from_secs(1));
+    };
+    // The first sessions load what stays loaded.
+    for _ in 0..5 {
+        play_one();
+    }
+    let before = working_set_bytes();
+    for n in 0..200 {
+        play_one();
+        assert_eq!(RUNNING_THREADS.load(Ordering::SeqCst), 0, "session {n}");
+        if n % 25 == 0 {
+            eprintln!("after {n}: {} bytes", working_set_bytes());
+        }
+    }
+    let after = working_set_bytes();
+    let grown = (after as f64 - before as f64) / (1024.0 * 1024.0);
+    eprintln!("working set: {before} -> {after} bytes ({grown:+.2} MiB)");
+    assert!(grown < 5.0, "grew {grown:.2} MiB");
 }
