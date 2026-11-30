@@ -7,6 +7,7 @@
 pub mod action;
 pub mod color;
 pub mod draw;
+pub mod events;
 pub mod example;
 pub mod keys;
 pub mod layout;
