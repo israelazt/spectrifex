@@ -3,9 +3,12 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
 
 use spectrifex_domain::media::{MediaTime, PlaybackStats};
 use spectrifex_domain::ports::SessionEvent;
+
+use super::clock::MasterClock;
 
 /// Called when there is news, to wake the thread of the window.
 pub type Waker = Arc<dyn Fn() + Send + Sync>;
@@ -31,6 +34,13 @@ pub struct Control {
     seek: Mutex<SeekRequest>,
     news: Mutex<Vec<SessionEvent>>,
     pub stats: Mutex<PlaybackStats>,
+    /// Where the playback is. With audio, the audio thread writes it; without,
+    /// the session.
+    pub clock: MasterClock,
+    /// The start of the time the clock is read with.
+    epoch: Instant,
+    /// When the latest seek was asked.
+    asked_at: Mutex<MediaTime>,
     waker: Waker,
 }
 
@@ -42,6 +52,9 @@ impl Control {
             seek: Mutex::default(),
             news: Mutex::default(),
             stats: Mutex::default(),
+            clock: MasterClock::default(),
+            epoch: Instant::now(),
+            asked_at: Mutex::default(),
             waker,
         }
     }
@@ -58,8 +71,30 @@ impl Control {
         self.serial.load(Ordering::SeqCst)
     }
 
+    /// The system time the master clock counts with.
+    pub fn now(&self) -> MediaTime {
+        let micros = self.epoch.elapsed().as_micros();
+        MediaTime::from_micros(i64::try_from(micros).unwrap_or(i64::MAX))
+    }
+
+    /// Whoever leads the playback has the first picture (or sound) after the
+    /// seek of `serial`, or after opening when it is 0.
+    pub fn arrived(&self, serial: u64) {
+        if serial != self.serial() {
+            return;
+        }
+        if serial == 0 {
+            return self.tell(SessionEvent::FirstFrame);
+        }
+        let took = self.now() - *lock(&self.asked_at);
+        let ms = u64::try_from(took.as_micros() / 1_000).unwrap_or(0);
+        lock(&self.stats).last_seek_ms = Some(ms);
+        self.tell(SessionEvent::SeekDone { ms });
+    }
+
     /// Makes a new seek the current one.
     pub fn request_seek(&self, target: MediaTime, exact: bool) -> SeekRequest {
+        *lock(&self.asked_at) = self.now();
         let mut seek = lock(&self.seek);
         *seek = SeekRequest {
             serial: seek.serial + 1,

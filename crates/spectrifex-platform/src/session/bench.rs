@@ -13,7 +13,7 @@ use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
 
 use super::decoder::{is_hardware, Received, VideoDecoder};
-use super::open::{open_input, video_parameters, FfmpegOpener};
+use super::open::{FfmpegOpener, Opened};
 use super::upload::Uploader;
 use crate::ffmpeg::{FormatCtx, Frame, Packet};
 use crate::gpu::Gpu;
@@ -26,8 +26,9 @@ impl DecodeBencher for FfmpegOpener {
         software: bool,
     ) -> Result<DecodeReport, String> {
         let gpu = self.gpu()?;
-        let input = open_input(path)?;
-        let (stream, parameters) = video_parameters(&input)?.ok_or(texts::NO_VIDEO)?;
+        let opened = Opened::new(path)?;
+        let stream = opened.played.video.ok_or(texts::NO_VIDEO)?;
+        let (parameters, _) = opened.stream(stream)?;
         let mut bench = Bench {
             decoder: VideoDecoder::open(&parameters, &gpu, software)?,
             gpu: &gpu,
@@ -38,7 +39,7 @@ impl DecodeBencher for FfmpegOpener {
         };
         let cpu_before = cpu_time()?;
         let started = Instant::now();
-        bench.run(&input, stream)?;
+        bench.run(&opened.input, stream)?;
         let elapsed = started.elapsed();
         let cpu = cpu_time()? - cpu_before;
         Ok(DecodeReport {

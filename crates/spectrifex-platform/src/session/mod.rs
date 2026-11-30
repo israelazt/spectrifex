@@ -5,11 +5,17 @@
 // The decoders and the seek take the rest of the queues over in the next tasks.
 #![allow(dead_code)]
 
+mod clock;
 mod info;
 mod queue;
+mod samples;
 
 mod nv12;
 
+#[cfg(windows)]
+mod audio;
+#[cfg(windows)]
+mod audio_decoder;
 #[cfg(windows)]
 mod bench;
 #[cfg(windows)]
@@ -20,6 +26,8 @@ mod decoder;
 mod demux;
 #[cfg(windows)]
 mod frame;
+#[cfg(windows)]
+mod live;
 #[cfg(windows)]
 mod open;
 #[cfg(windows)]

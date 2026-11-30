@@ -5,7 +5,6 @@ use std::sync::Arc;
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
-use spectrifex_ffmpeg_sys as ff;
 
 use super::control::{lock, Control};
 use super::decoder::{Received, VideoDecoder};
@@ -150,12 +149,4 @@ impl VideoThread {
         self.frames.push(FrameItem::End { serial: run.serial });
         Ok(())
     }
-}
-
-/// # Safety
-/// `stream` is a stream of an open file.
-pub unsafe fn time_base(stream: *const ff::AVStream) -> (i32, i32) {
-    // SAFETY: the caller's contract.
-    let base = unsafe { (*stream).time_base };
-    (base.num, base.den)
 }

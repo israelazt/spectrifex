@@ -3,6 +3,8 @@
 //! `#[cfg(windows)]` modules; decoding what the system returns is plain code,
 //! tested everywhere.
 
+#[cfg(windows)]
+mod audio;
 mod clock;
 #[cfg(windows)]
 mod data_folder;
@@ -17,6 +19,8 @@ mod settings_file;
 mod test_folder;
 #[cfg(all(test, windows))]
 mod test_media;
+#[cfg(windows)]
+mod win;
 
 pub use clock::SystemClock;
 #[cfg(windows)]
