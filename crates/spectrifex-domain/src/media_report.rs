@@ -29,10 +29,17 @@ fn stream_line(stream: &StreamInfo) -> String {
             let size = video.size;
             format!("vídeo {} {}x{}{fps}", stream.codec, size.width, size.height)
         }
-        StreamKind::Audio(audio) => format!(
-            "audio {} {} canales {} Hz",
-            stream.codec, audio.channels, audio.sample_rate
-        ),
+        StreamKind::Audio(audio) => {
+            let channels = if audio.channels == 1 {
+                "canal"
+            } else {
+                "canales"
+            };
+            format!(
+                "audio {} {} {channels} {} Hz",
+                stream.codec, audio.channels, audio.sample_rate
+            )
+        }
         StreamKind::Other => format!("otra {}", stream.codec),
     };
     let language = stream

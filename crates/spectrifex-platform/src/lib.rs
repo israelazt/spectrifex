@@ -9,6 +9,7 @@ mod data_folder;
 mod ffmpeg;
 mod log_console;
 mod log_file;
+mod session;
 mod settings_file;
 #[cfg(test)]
 mod test_folder;
@@ -20,4 +21,6 @@ pub use clock::SystemClock;
 pub use data_folder::data_folder;
 pub use log_console::install_stderr_log;
 pub use log_file::install_file_log;
+#[cfg(windows)]
+pub use session::FfmpegOpener;
 pub use settings_file::FileSettingsStore;
