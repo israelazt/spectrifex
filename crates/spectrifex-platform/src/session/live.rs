@@ -69,7 +69,7 @@ impl AudioLink {
 pub struct FfmpegSession {
     info: MediaInfo,
     has_video: bool,
-    shared: Arc<Shared>,
+    pub(super) shared: Arc<Shared>,
     packets: Arc<PacketQueues<Packet>>,
     audio: Option<AudioLink>,
     /// In the order they are joined in: video, audio, demux.

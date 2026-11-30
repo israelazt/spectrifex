@@ -1,13 +1,14 @@
-//! Puts a software decoded frame into an NV12 texture. The textures are reused:
-//! one goes back to the pool only when its frame is dropped, so a frame still
-//! waiting to be shown is never written over.
+//! Puts a software decoded frame into an NV12 texture: written into one the
+//! processor can map, then copied by the GPU into one the video processor
+//! takes. Those are reused: one goes back to the pool only when its frame is
+//! dropped, so a frame still waiting to be shown is never written over.
 
 use std::sync::{Arc, Mutex};
 
 use spectrifex_ffmpeg_sys as ff;
 use windows::Win32::Graphics::Direct3D11::{
     ID3D11Texture2D, D3D11_BIND_SHADER_RESOURCE, D3D11_CPU_ACCESS_WRITE, D3D11_MAPPED_SUBRESOURCE,
-    D3D11_MAP_WRITE_DISCARD, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DYNAMIC,
+    D3D11_MAP_WRITE_DISCARD, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_USAGE_DYNAMIC,
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC};
 
@@ -40,7 +41,10 @@ impl Drop for PooledTexture {
 #[derive(Default)]
 pub struct Uploader {
     free: Free,
-    /// The even size of the textures in the pool.
+    /// Where each frame is written: the processor cannot map what the video
+    /// processor reads.
+    staging: Option<ID3D11Texture2D>,
+    /// The even size of the textures.
     size: (u32, u32),
 }
 
@@ -54,47 +58,79 @@ impl Uploader {
         };
         // NV12 needs an even size.
         let even = |v: usize| v.next_multiple_of(2) as u32;
-        let texture = self.texture(gpu, (even(size.width), even(size.height)))?;
+        let allocated = (even(size.width), even(size.height));
+        let texture = self.texture(gpu, allocated)?;
+        let staging = match &self.staging {
+            Some(staging) => staging.clone(),
+            None => {
+                let staging = nv12_texture(gpu, allocated, Use::Write)?;
+                self.staging.insert(staging).clone()
+            }
+        };
         let loan = PooledTexture {
             texture,
             pool: Arc::clone(&self.free),
         };
         // SAFETY: the planes of this frame, read while it lives.
         let (luma, chroma) = unsafe { planes(raw, size)? };
-        write_texture(gpu, &loan.texture, self.size, size, luma, &chroma)?;
+        write_texture(gpu, &staging, allocated, size, luma, &chroma)?;
+        // SAFETY: two textures of one size and format on the same device.
+        unsafe { gpu.context.CopyResource(&loan.texture, &staging) };
         Ok(loan)
     }
 
+    /// A free texture of `size` for a frame to stay in.
     fn texture(&mut self, gpu: &Gpu, size: (u32, u32)) -> Result<ID3D11Texture2D, String> {
         if size != self.size {
             // Loans of the old size go back to the old pool and die with it.
             self.free = Free::default();
+            self.staging = None;
             self.size = size;
         }
         if let Some(texture) = self.free.lock().unwrap_or_else(|e| e.into_inner()).pop() {
             return Ok(texture);
         }
-        let desc = D3D11_TEXTURE2D_DESC {
-            Width: size.0,
-            Height: size.1,
-            MipLevels: 1,
-            ArraySize: 1,
-            Format: DXGI_FORMAT_NV12,
-            SampleDesc: DXGI_SAMPLE_DESC {
-                Count: 1,
-                Quality: 0,
-            },
-            Usage: D3D11_USAGE_DYNAMIC,
-            BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
-            CPUAccessFlags: D3D11_CPU_ACCESS_WRITE.0 as u32,
-            MiscFlags: 0,
-        };
-        let mut texture = None;
-        // SAFETY: a complete descriptor and an out pointer.
-        unsafe { gpu.device.CreateTexture2D(&desc, None, Some(&mut texture)) }
-            .map_err(|e| format!("no se pudo crear una textura NV12: {e}"))?;
-        texture.ok_or_else(|| "sin textura".into())
+        nv12_texture(gpu, size, Use::Show)
     }
+}
+
+#[derive(Clone, Copy)]
+enum Use {
+    /// Mapped by the processor, copied from by the GPU.
+    Write,
+    /// Read by the video processor.
+    Show,
+}
+
+fn nv12_texture(gpu: &Gpu, size: (u32, u32), purpose: Use) -> Result<ID3D11Texture2D, String> {
+    let (usage, bind, access) = match purpose {
+        Use::Write => (
+            D3D11_USAGE_DYNAMIC,
+            D3D11_BIND_SHADER_RESOURCE.0 as u32,
+            D3D11_CPU_ACCESS_WRITE.0 as u32,
+        ),
+        Use::Show => (D3D11_USAGE_DEFAULT, 0, 0),
+    };
+    let desc = D3D11_TEXTURE2D_DESC {
+        Width: size.0,
+        Height: size.1,
+        MipLevels: 1,
+        ArraySize: 1,
+        Format: DXGI_FORMAT_NV12,
+        SampleDesc: DXGI_SAMPLE_DESC {
+            Count: 1,
+            Quality: 0,
+        },
+        Usage: usage,
+        BindFlags: bind,
+        CPUAccessFlags: access,
+        MiscFlags: 0,
+    };
+    let mut texture = None;
+    // SAFETY: a complete descriptor and an out pointer.
+    unsafe { gpu.device.CreateTexture2D(&desc, None, Some(&mut texture)) }
+        .map_err(|e| format!("no se pudo crear una textura NV12: {e}"))?;
+    texture.ok_or_else(|| "sin textura".into())
 }
 
 /// The planes of a frame in a format that can be uploaded.

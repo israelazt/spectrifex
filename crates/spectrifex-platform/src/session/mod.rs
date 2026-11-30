@@ -24,6 +24,8 @@ mod control;
 mod decoder;
 #[cfg(windows)]
 mod demux;
+#[cfg(all(test, windows))]
+mod first_frame;
 #[cfg(windows)]
 mod frame;
 #[cfg(windows)]
@@ -37,5 +39,7 @@ mod upload;
 #[cfg(windows)]
 mod video;
 
+#[cfg(all(test, windows))]
+pub use first_frame::first_frame;
 #[cfg(windows)]
 pub use open::FfmpegOpener;
