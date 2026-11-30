@@ -3,13 +3,15 @@
 
 use std::ops::{Add, Sub};
 
+use serde::Serialize;
+
 use crate::layout::{PixelSize, Rotation};
 
 const MICROS_PER_SECOND: f64 = 1_000_000.0;
 
 /// A moment or a length of time inside a file, in microseconds. It may be
 /// negative: the difference of two moments, or a file that starts before zero.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize)]
 pub struct MediaTime(i64);
 
 impl MediaTime {
@@ -52,7 +54,8 @@ impl Sub for MediaTime {
 }
 
 /// The matrix that turns the luma and chroma of a picture into RGB.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ColorMatrix {
     Bt601,
     Bt709,
@@ -60,7 +63,8 @@ pub enum ColorMatrix {
 }
 
 /// The curve that turns the stored values into light.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Transfer {
     #[default]
     Sdr,
@@ -69,7 +73,7 @@ pub enum Transfer {
 }
 
 /// How the colours of a picture are written down.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct Colorimetry {
     /// `None` when the file does not say.
     pub matrix: Option<ColorMatrix>,
@@ -78,7 +82,7 @@ pub struct Colorimetry {
     pub full_range: bool,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct VideoFormat {
     /// The stored size, before the aspect and the rotation.
     pub size: PixelSize,
@@ -90,14 +94,28 @@ pub struct VideoFormat {
     pub color: Colorimetry,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct AudioFormat {
     /// In hertz.
     pub sample_rate: u32,
     pub channels: u16,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+impl Default for VideoFormat {
+    /// An empty picture of square pixels: what to start filling from.
+    fn default() -> Self {
+        Self {
+            size: PixelSize::default(),
+            sample_aspect: (1, 1),
+            rotation: Rotation::None,
+            fps: None,
+            color: Colorimetry::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum StreamKind {
     Video(VideoFormat),
     Audio(AudioFormat),
@@ -106,7 +124,7 @@ pub enum StreamKind {
 }
 
 /// One track of a file.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct StreamInfo {
     /// Its number inside the file.
     pub index: usize,
@@ -114,13 +132,15 @@ pub struct StreamInfo {
     pub language: Option<String>,
     /// The file marks it as the one to play.
     pub is_default: bool,
+    #[serde(flatten)]
     pub kind: StreamKind,
 }
 
 /// What a file has.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct MediaInfo {
     /// `None` when the file does not say how long it is.
+    #[serde(rename = "duration_us")]
     pub duration: Option<MediaTime>,
     pub streams: Vec<StreamInfo>,
 }

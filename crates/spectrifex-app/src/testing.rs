@@ -15,22 +15,13 @@ use spectrifex_domain::ports::{
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
 
-/// A clock that moves when the test says so, and `step` more on every read.
+/// A clock that moves only when the test says so.
 #[derive(Clone, Default)]
 pub struct ManualClock {
     now: Rc<Cell<MediaTime>>,
-    step: MediaTime,
 }
 
 impl ManualClock {
-    /// One that moves `step_ms` every time it is read.
-    pub fn ticking(step_ms: i64) -> Self {
-        Self {
-            step: MediaTime::from_micros(step_ms * 1_000),
-            ..Self::default()
-        }
-    }
-
     pub fn advance(&self, time: MediaTime) {
         self.now.set(self.now.get() + time);
     }
@@ -38,9 +29,7 @@ impl ManualClock {
 
 impl Clock for ManualClock {
     fn monotonic(&self) -> MediaTime {
-        let now = self.now.get();
-        self.now.set(now + self.step);
-        now
+        self.now.get()
     }
 }
 

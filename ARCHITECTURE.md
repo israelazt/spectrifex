@@ -43,8 +43,9 @@ Las flechas solo van hacia abajo. `app` y `platform` no se ven entre sí.
 
 ## Estado
 
-- [x] Esqueleto, guardas, log, puerto de ejemplo (`Clock`) y orden de ejemplo (`status`).
+- [x] Esqueleto, guardas, log, y la lectura de la línea de órdenes.
 - [x] FFmpeg fijado (`tools/ffmpeg.lock`), sus bindings y un sondeo que lista las pistas de un archivo (`examples/probe_open.rs`).
 - [x] Sondas de decodificación en la GPU y de presentación (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
 - [x] Contrato de instalación (`fexarium.json`, su guarda, el zip de una versión y su comprobación) y `--version`.
 - [x] El dominio del reproductor: tiempo y pistas, estados, sincronía de fotogramas, encaje del vídeo, colores, atajos, velocidad, tiempo escrito, volumen, lista de dibujo, textos y los puertos, con sus dobles en `spectrifex-app`.
+- [x] El servicio de reproducción y `Core` (con su `Rig`), las órdenes de consola y los ajustes y el log en la carpeta de datos.

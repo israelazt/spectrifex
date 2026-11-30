@@ -1,11 +1,10 @@
-//! The log of the program, to the standard error stream (a file on disk,
-//! `%APPDATA%\Spectrifex\spectrifex.log`, comes when the app needs it).
+//! The log of the program, to the standard error stream used by the console orders and under the file log.
 
 use std::io::Write;
 
 use spectrifex_domain::log::{set_sink, Level, LogSink};
 
-struct Stderr;
+pub(crate) struct Stderr;
 
 impl LogSink for Stderr {
     fn write(&self, level: Level, message: &str) {

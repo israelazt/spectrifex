@@ -1,7 +1,9 @@
 //! The geometry of the picture, in whole pixels.
 
+use serde::Serialize;
+
 /// A size in pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct PixelSize {
     pub width: u32,
     pub height: u32,
@@ -17,7 +19,8 @@ pub struct Rect {
 }
 
 /// How much the picture has to be turned to be seen upright, clockwise.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Rotation {
     #[default]
     None,

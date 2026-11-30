@@ -17,7 +17,7 @@ Antes de cada commit: `powershell -File tools/check.ps1` (formato, clippy sin av
 
 | Orden | Hace |
 |---|---|
-| `spectrifex status [--json]` | Ejemplo: dice que la app funciona y cuánto tardó |
+| `spectrifex probe <archivo> [--json]` | Escribe las pistas de un archivo (el motor aún no está) |
 | `spectrifex --version` | La versión |
 | `spectrifex help` | La ayuda |
 

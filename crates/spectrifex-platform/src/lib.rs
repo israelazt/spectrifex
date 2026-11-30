@@ -4,7 +4,17 @@
 //! tested everywhere.
 
 mod clock;
+#[cfg(windows)]
+mod data_folder;
 mod log_console;
+mod log_file;
+mod settings_file;
+#[cfg(test)]
+mod test_folder;
 
 pub use clock::SystemClock;
+#[cfg(windows)]
+pub use data_folder::data_folder;
 pub use log_console::install_stderr_log;
+pub use log_file::install_file_log;
+pub use settings_file::FileSettingsStore;

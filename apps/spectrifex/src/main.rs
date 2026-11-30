@@ -6,8 +6,8 @@ mod os;
 
 #[cfg(windows)]
 fn main() {
-    use spectrifex_app::{Command, StatusService};
-    use spectrifex_platform::{install_stderr_log, SystemClock};
+    use spectrifex_app::Command;
+    use spectrifex_platform::install_stderr_log;
 
     install_stderr_log();
     // Before anything that could load a DLL.
@@ -22,10 +22,23 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let status = StatusService::new(SystemClock::new());
-    let output = command.run(&status);
+    let output = command.run(&NoEngine);
     println!("{}", output.text);
     std::process::exit(if output.ok { 0 } else { 1 });
+}
+
+/// Stands where the FFmpeg engine goes until task 4.2 brings it.
+#[cfg(windows)]
+struct NoEngine;
+
+#[cfg(windows)]
+impl spectrifex_domain::ports::MediaOpener for NoEngine {
+    fn open(
+        &self,
+        _: &std::path::Path,
+    ) -> Result<Box<dyn spectrifex_domain::ports::MediaSession>, String> {
+        Err("el motor llega en la tarea 4.2".into())
+    }
 }
 
 /// Spectrifex only has its system adapters for Windows so far.
