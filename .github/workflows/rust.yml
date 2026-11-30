@@ -23,6 +23,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: FFmpeg
+        run: powershell -File tools/get_ffmpeg.ps1
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -32,8 +34,8 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
-  # The portable layers build and pass their tests on Linux; the program builds
-  # there and says it has no adapters yet.
+  # The portable layers build and pass their tests on Linux. The platform and the
+  # FFmpeg bindings are Windows only so far, and so is the program.
   linux:
     runs-on: ubuntu-latest
     steps:
@@ -43,10 +45,8 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - name: Clippy (portable layers)
-        run: cargo clippy -p spectrifex-domain -p spectrifex-app -p spectrifex-platform --all-targets -- -D warnings
+        run: cargo clippy -p spectrifex-domain -p spectrifex-app --all-targets -- -D warnings
       - name: No unwrap in production code (portable layers)
-        run: cargo clippy -p spectrifex-domain -p spectrifex-app -p spectrifex-platform --lib -- -D clippy::unwrap_used
+        run: cargo clippy -p spectrifex-domain -p spectrifex-app --lib -- -D clippy::unwrap_used
       - name: Tests (portable layers)
-        run: cargo test -p spectrifex-domain -p spectrifex-app -p spectrifex-platform
-      - name: The program builds
-        run: cargo build -p spectrifex
+        run: cargo test -p spectrifex-domain -p spectrifex-app

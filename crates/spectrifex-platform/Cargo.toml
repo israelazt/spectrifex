@@ -13,6 +13,7 @@ workspace = true
 spectrifex-domain = { path = "../spectrifex-domain" }
 
 [target.'cfg(windows)'.dependencies]
+spectrifex-ffmpeg-sys = { path = "../spectrifex-ffmpeg-sys" }
 windows = { workspace = true, features = [
     "Win32_Foundation",
 ] }

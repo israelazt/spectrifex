@@ -1,0 +1,14 @@
+[package]
+name = "spectrifex-ffmpeg-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# The raw FFmpeg API, generated once by tools/gen_bindings.ps1 and committed, so
+# building needs no clang. Only spectrifex-platform may depend on it.
+[lib]
+# The comments copied from the C headers are not Rust examples.
+doctest = false

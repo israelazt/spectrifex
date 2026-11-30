@@ -100,10 +100,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spectrifex-ffmpeg-sys"
+version = "0.1.0"
+
+[[package]]
 name = "spectrifex-platform"
 version = "0.1.0"
 dependencies = [
  "spectrifex-domain",
+ "spectrifex-ffmpeg-sys",
  "windows",
 ]
 

@@ -4,6 +4,8 @@ El reproductor de vídeo de la familia Fexarium
 
 ## Compilar y ejecutar
 
+La primera vez, `powershell -File tools/get_ffmpeg.ps1` descarga FFmpeg en `vendor/` (la compilación fijada en `tools/ffmpeg.lock`; ver `THIRD_PARTY.md`).
+
 ```
 cargo build --release
 target\release\spectrifex.exe help

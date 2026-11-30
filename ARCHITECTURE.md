@@ -8,6 +8,7 @@ Creada el 2026-11-29 con la arquitectura Fexarium (la de Luminifex/dockview y Pu
 |---|---|---|---|
 | `spectrifex-domain` | El **qué** | Datos y reglas puras, los textos, los informes (`to_text`, `to_json`), los **puertos** (traits) y el log | Windows, disco, red, hilos, reloj |
 | `spectrifex-platform` | El **cómo** en Windows | Adaptadores que implementan los puertos. Lo que decodifica bytes del sistema es código portable con tests | Conocer la app |
+| `spectrifex-ffmpeg-sys` | La API de FFmpeg en bruto | `bindings.rs`, generado con `tools/gen_bindings.ps1` y subido, así compilar no necesita clang | Nadie más que `spectrifex-platform` puede depender de él. Las guardas no le aplican a `bindings.rs` el límite de líneas ni la regla de `unsafe` |
 | `spectrifex-app` | El **cuándo** | Los servicios y las órdenes (`Command`), solo contra puertos; se prueban con dobles | Windows, la plataforma |
 | `spectrifex` (binario) | La **raíz de composición** | Crea los adaptadores reales, se los da a `app`, imprime o dibuja | Lógica |
 
@@ -43,3 +44,4 @@ Las flechas solo van hacia abajo. `app` y `platform` no se ven entre sí.
 ## Estado
 
 - [x] Esqueleto, guardas, log, puerto de ejemplo (`Clock`) y orden de ejemplo (`status`).
+- [x] FFmpeg fijado (`tools/ffmpeg.lock`), sus bindings y un sondeo que lista las pistas de un archivo (`examples/probe_open.rs`).

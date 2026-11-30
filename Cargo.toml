@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/spectrifex-domain", "crates/spectrifex-platform", "crates/spectrifex-app", "apps/spectrifex"]
+members = ["crates/spectrifex-domain", "crates/spectrifex-ffmpeg-sys", "crates/spectrifex-platform", "crates/spectrifex-app", "apps/spectrifex"]
 
 [workspace.package]
 version = "0.1.0"
