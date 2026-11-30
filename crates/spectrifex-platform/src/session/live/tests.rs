@@ -8,7 +8,9 @@ use spectrifex_domain::ports::MediaOpener;
 
 use super::*;
 use crate::session::open::{FfmpegOpener, Opened};
-use crate::test_media::{sample, working_set_bytes};
+use crate::test_media::{
+    handle_count, peak, peak_growth_mib, sample, video_memory_bytes, working_set_bytes,
+};
 
 pub fn open(name: &str) -> FfmpegSession {
     let opened = Opened::new(&sample(name)).unwrap();
@@ -197,31 +199,59 @@ fn a_seek_in_a_file_of_sound_alone_says_when_it_arrived() {
     assert_eq!(session.position(), MediaTime::from_micros(20_000_000));
 }
 
-#[test]
-#[ignore = "needs bench/media, a GPU and a sound card; takes minutes (tools/media_tests.ps1)"]
-fn two_hundred_sessions_end_all_their_threads_and_keep_the_memory() {
-    let opener = FfmpegOpener::new();
+/// What the process holds after a session is gone.
+struct Held {
+    memory: Vec<u64>,
+    video_memory: Vec<u64>,
+    handles: Vec<u64>,
+}
+
+/// Plays `count` sessions of a second each, one after another, and reads what
+/// is held after each one.
+fn play_sessions(opener: &FfmpegOpener, count: usize) -> Held {
     let path = sample("h264_1080p30.mp4");
-    let play_one = || {
+    let mut held = Held {
+        memory: Vec::new(),
+        video_memory: Vec::new(),
+        handles: Vec::new(),
+    };
+    for n in 1..=count {
         let mut session = opener.open(&path).unwrap();
         session.set_volume(0.0, true);
         session.play();
         sleep(Duration::from_secs(1));
-    };
-    // The first sessions load what stays loaded.
-    for _ in 0..5 {
-        play_one();
-    }
-    let before = working_set_bytes();
-    for n in 0..200 {
-        play_one();
+        drop(session);
         assert_eq!(RUNNING_THREADS.load(Ordering::SeqCst), 0, "session {n}");
-        if n % 25 == 0 {
-            eprintln!("after {n}: {} bytes", working_set_bytes());
+        held.memory.push(working_set_bytes());
+        held.video_memory
+            .push(video_memory_bytes(&opener.gpu().unwrap()));
+        held.handles.push(handle_count());
+        if n % 50 == 0 {
+            eprintln!(
+                "after {n}: {} bytes, {} of video, {} handles",
+                held.memory[n - 1],
+                held.video_memory[n - 1],
+                held.handles[n - 1]
+            );
         }
     }
-    let after = working_set_bytes();
-    let grown = (after as f64 - before as f64) / (1024.0 * 1024.0);
-    eprintln!("working set: {before} -> {after} bytes ({grown:+.2} MiB)");
-    assert!(grown < 5.0, "grew {grown:.2} MiB");
+    held
+}
+
+#[test]
+#[ignore = "needs bench/media, a GPU and a sound card; takes minutes (tools/media_tests.ps1)"]
+fn six_hundred_sessions_end_all_their_threads_and_keep_the_memory() {
+    let held = play_sessions(&FfmpegOpener::new(), 600);
+    // Sessions 51 to 150 against 501 to 600: what loads once is loaded by then.
+    let (early, late) = (50..150, 500..600);
+    let memory = peak_growth_mib(&held.memory[early.clone()], &held.memory[late.clone()]);
+    let video = peak_growth_mib(
+        &held.video_memory[early.clone()],
+        &held.video_memory[late.clone()],
+    );
+    let handles = peak(&held.handles[late]) as i64 - peak(&held.handles[early]) as i64;
+    eprintln!("peaks grew: {memory:+.2} MiB, {video:+.2} MiB of video, {handles:+} handles");
+    assert!(memory <= 5.0, "memory grew {memory:.2} MiB");
+    assert!(video <= 1.0, "video memory grew {video:.2} MiB");
+    assert!(handles <= 20, "{handles} more handles");
 }

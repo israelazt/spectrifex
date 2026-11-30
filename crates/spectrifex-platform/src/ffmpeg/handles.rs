@@ -184,23 +184,24 @@ impl Drop for Dictionary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_media::{sample, working_set_bytes};
+    use crate::test_media::{peak_growth_mib, sample, working_set_bytes};
 
     #[test]
     #[ignore = "needs bench/media (tools/media_tests.ps1)"]
-    fn opening_and_closing_a_file_1000_times_keeps_the_memory() {
+    fn opening_and_closing_a_file_2000_times_keeps_the_memory() {
         let path = sample("h264_1080p30.mp4");
+        let open = || drop(FormatCtx::open(path.as_os_str(), &[]).unwrap());
         // The first opens load what stays loaded.
-        for _ in 0..10 {
-            FormatCtx::open(path.as_os_str(), &[]).unwrap();
-        }
-        let before = working_set_bytes();
-        for _ in 0..1_000 {
-            FormatCtx::open(path.as_os_str(), &[]).unwrap();
-        }
-        let after = working_set_bytes();
-        let grown = after.saturating_sub(before) as f64 / (1024.0 * 1024.0);
-        eprintln!("working set: {before} -> {after} bytes (+{grown:.2} MiB)");
-        assert!(grown < 5.0, "grew {grown:.2} MiB");
+        (0..100).for_each(|_| open());
+        // A reading every 10 opens.
+        let readings: Vec<u64> = (0..200)
+            .map(|_| {
+                (0..10).for_each(|_| open());
+                working_set_bytes()
+            })
+            .collect();
+        let grown = peak_growth_mib(&readings[..50], &readings[150..]);
+        eprintln!("working set: the last 500 opens peak {grown:+.2} MiB over the first 500");
+        assert!(grown <= 5.0, "grew {grown:.2} MiB");
     }
 }

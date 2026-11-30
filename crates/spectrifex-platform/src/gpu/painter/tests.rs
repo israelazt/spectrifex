@@ -14,8 +14,14 @@ use crate::test_media::sample;
 
 /// How far a channel may be from the reference.
 const TOLERANCE: u8 = 3;
-/// The share of pixels that must be within it.
-const WANTED: f64 = 0.99;
+/// The share of the pixels of the flat areas that must be within it.
+const WANTED_FLAT: f64 = 0.99;
+/// How far apart a channel may be on the whole picture, on average. The video
+/// processor and FFmpeg rebuild the colour of sharp edges differently, so only
+/// the average of those is held.
+const MAX_MEAN: f64 = 3.0;
+/// How far the neighbours looked at to call a pixel flat are.
+const REACH: usize = 3;
 
 fn texture(gpu: &Gpu, size: (u32, u32), staging: bool) -> ID3D11Texture2D {
     let desc = D3D11_TEXTURE2D_DESC {
@@ -95,27 +101,69 @@ fn reference(path: &Path, color: ColorSpaceId) -> Vec<u8> {
     output.stdout
 }
 
-/// The share of pixels whose three colours are all within the tolerance, and
-/// the mean difference of a channel.
-fn compare(ours: &[u8], theirs: &[u8]) -> (f64, f64) {
+/// How alike two pictures are.
+struct Likeness {
+    /// The share of the picture the reference is flat in.
+    flat: f64,
+    /// The share of those pixels whose three colours are within the tolerance.
+    flat_within: f64,
+    /// The mean difference of a channel, over every pixel.
+    mean: f64,
+}
+
+/// How far apart the worst channel of the pixel at `at` is.
+fn worst(a: &[u8], b: &[u8], at: usize) -> u8 {
+    (0..3)
+        .map(|c| a[at + c].abs_diff(b[at + c]))
+        .max()
+        .unwrap_or(0)
+}
+
+/// Whether the picture hardly changes around a pixel at least `REACH` in from
+/// every side.
+fn is_flat(picture: &[u8], width: usize, (x, y): (usize, usize)) -> bool {
+    let at = |x: usize, y: usize| (y * width + x) * 4;
+    let (left, right) = (x - REACH, x + REACH);
+    let (up, down) = (y - REACH, y + REACH);
+    [
+        (left, y),
+        (right, y),
+        (x, up),
+        (x, down),
+        (left, up),
+        (right, down),
+    ]
+    .iter()
+    .all(|&(a, b)| (0..3).all(|c| picture[at(a, b) + c].abs_diff(picture[at(x, y) + c]) <= 1))
+}
+
+fn compare(ours: &[u8], theirs: &[u8], size: (u32, u32)) -> Likeness {
     assert_eq!(ours.len(), theirs.len(), "the pictures differ in size");
-    let mut within = 0usize;
-    let mut total = 0u64;
-    for (a, b) in ours.chunks(4).zip(theirs.chunks(4)) {
-        let mut worst = 0;
-        for channel in 0..3 {
-            let apart = a[channel].abs_diff(b[channel]);
-            total += u64::from(apart);
-            worst = worst.max(apart);
+    let (width, height) = (size.0 as usize, size.1 as usize);
+    let total: u64 = ours
+        .chunks(4)
+        .zip(theirs.chunks(4))
+        .flat_map(|(a, b)| (0..3).map(|c| u64::from(a[c].abs_diff(b[c]))))
+        .sum();
+    let (mut flat, mut within) = (0usize, 0usize);
+    for y in REACH..height - REACH {
+        for x in REACH..width - REACH {
+            if is_flat(theirs, width, (x, y)) {
+                flat += 1;
+                within += usize::from(worst(ours, theirs, (y * width + x) * 4) <= TOLERANCE);
+            }
         }
-        within += usize::from(worst <= TOLERANCE);
     }
-    let pixels = (ours.len() / 4) as f64;
-    (within as f64 / pixels, total as f64 / (pixels * 3.0))
+    let pixels = (width * height) as f64;
+    Likeness {
+        flat: flat as f64 / pixels,
+        flat_within: within as f64 / flat.max(1) as f64,
+        mean: total as f64 / (pixels * 3.0),
+    }
 }
 
 /// Draws the first frame of a clip at its own size and compares it.
-fn share_within_tolerance(painter: &mut VideoPainter, gpu: &Arc<Gpu>, clip: &str) -> f64 {
+fn likeness_to_ffmpeg(painter: &mut VideoPainter, gpu: &Arc<Gpu>, clip: &str) -> Likeness {
     let path = sample(clip);
     let (frame, info) = first_frame(&path, gpu).unwrap();
     let color = info
@@ -145,12 +193,15 @@ fn share_within_tolerance(painter: &mut VideoPainter, gpu: &Arc<Gpu>, clip: &str
     painter
         .paint(&picture, &Target::new(drawn.clone(), size), whole)
         .unwrap();
-    let (share, mean) = compare(&read_back(gpu, &drawn, size), &reference(&path, color));
+    let ours = read_back(gpu, &drawn, size);
+    let likeness = compare(&ours, &reference(&path, color), size);
     eprintln!(
-        "{clip}: {color:?}, {:.3} % within ±{TOLERANCE}, mean difference {mean:.3}",
-        share * 100.0
+        "{clip}: {color:?}, flat {:.1} % of the picture with {:.3} % within ±{TOLERANCE}, mean difference {:.3}",
+        likeness.flat * 100.0,
+        likeness.flat_within * 100.0,
+        likeness.mean
     );
-    share
+    likeness
 }
 
 #[test]
@@ -175,7 +226,10 @@ fn the_colours_match_those_of_ffmpeg_on_every_video_clip() {
     let mut painter = VideoPainter::new(Arc::clone(&gpu));
     let failed: Vec<&str> = CLIPS
         .into_iter()
-        .filter(|clip| share_within_tolerance(&mut painter, &gpu, clip) < WANTED)
+        .filter(|clip| {
+            let likeness = likeness_to_ffmpeg(&mut painter, &gpu, clip);
+            likeness.flat_within < WANTED_FLAT || likeness.mean >= MAX_MEAN
+        })
         .collect();
     assert!(failed.is_empty(), "off in {failed:?}");
 }
