@@ -5,10 +5,15 @@
 #![forbid(unsafe_code)]
 
 pub mod command;
+pub mod core;
 pub mod playback_service;
+#[cfg(test)]
+mod rig;
 pub mod status;
 #[cfg(test)]
 mod testing;
 
+pub use crate::core::{Core, Ports};
 pub use command::{Command, Output};
 pub use status::StatusService;
+pub mod view;
