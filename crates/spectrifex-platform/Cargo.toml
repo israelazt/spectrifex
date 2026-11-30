@@ -1,0 +1,18 @@
+[package]
+name = "spectrifex-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# The adapters of Spectrifex: they implement the domain's ports. Windows code only
+# in #[cfg(windows)] modules; decoding of what the system returns is portable.
+[dependencies]
+spectrifex-domain = { path = "../spectrifex-domain" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+] }

@@ -1,0 +1,15 @@
+[package]
+name = "spectrifex"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# The program: wires the real adapters into the application and prints what it
+# returns. No logic. See ARCHITECTURE.md.
+[dependencies]
+spectrifex-domain = { path = "../../crates/spectrifex-domain" }
+spectrifex-platform = { path = "../../crates/spectrifex-platform" }
+spectrifex-app = { path = "../../crates/spectrifex-app" }
