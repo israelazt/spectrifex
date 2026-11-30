@@ -1124,23 +1124,24 @@ dependencies = [
 
 [[package]]
 name = "spectrifex"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "spectrifex-app",
  "spectrifex-domain",
  "spectrifex-platform",
+ "windows",
 ]
 
 [[package]]
 name = "spectrifex-app"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "spectrifex-domain",
 ]
 
 [[package]]
 name = "spectrifex-domain"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1148,11 +1149,11 @@ dependencies = [
 
 [[package]]
 name = "spectrifex-ffmpeg-sys"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "spectrifex-platform"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "spectrifex-domain",
  "spectrifex-ffmpeg-sys",

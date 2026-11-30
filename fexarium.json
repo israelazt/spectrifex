@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "spectrifex",
+  "name": "Spectrifex",
+  "description": "El reproductor de vídeo de la familia Fexarium",
+  "version": "0.0.1",
+  "repository": "israelazt/spectrifex",
+  "license": "MIT",
+  "targets": {
+    "windows-x86_64": {
+      "asset": "spectrifex-{version}-windows-x86_64.zip",
+      "entry": "spectrifex.exe",
+      "min_os_build": 19041
+    }
+  },
+  "commands": [ { "name": "spectrifex", "path": "spectrifex.exe" } ],
+  "shortcuts": [ { "name": "Spectrifex", "target": "spectrifex.exe" } ],
+  "data_dirs": [ "%LOCALAPPDATA%\\Fexarium\\Spectrifex" ],
+  "check": { "args": ["--version"], "expect_prefix": "spectrifex " }
+}

@@ -13,3 +13,9 @@ workspace = true
 spectrifex-domain = { path = "../../crates/spectrifex-domain" }
 spectrifex-platform = { path = "../../crates/spectrifex-platform" }
 spectrifex-app = { path = "../../crates/spectrifex-app" }
+
+# Only for src/os/windows.rs.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_System_LibraryLoader",
+] }

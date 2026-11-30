@@ -18,7 +18,7 @@ La compilación es la *LGPL shared* de [BtbN/FFmpeg-Builds](https://github.com/B
 
 `crates/spectrifex-ffmpeg-sys/src/bindings.rs` se genera con bindgen a partir de las cabeceras de FFmpeg e incluye sus comentarios.
 
-Las DLL de esa compilación llevan dentro, además, otras bibliotecas de terceros (la lista sale con `ffmpeg -buildconf`). **Pendiente antes de la primera versión publicada:** revisar qué avisos de licencia exige cada una de las que van en el paquete.
+Las DLL de esa compilación llevan dentro, además, otras bibliotecas de terceros (la lista sale con `ffmpeg -buildconf`). Las versiones que todavía no reproducen vídeo no incluyen las DLL en su zip. **Pendiente antes de la primera versión que las incluya:** revisar qué avisos de licencia exige cada una de las que van en el paquete.
 
 ## dav1d: BSD de 2 cláusulas
 

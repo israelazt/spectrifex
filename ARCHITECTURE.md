@@ -45,3 +45,5 @@ Las flechas solo van hacia abajo. `app` y `platform` no se ven entre sí.
 
 - [x] Esqueleto, guardas, log, puerto de ejemplo (`Clock`) y orden de ejemplo (`status`).
 - [x] FFmpeg fijado (`tools/ffmpeg.lock`), sus bindings y un sondeo que lista las pistas de un archivo (`examples/probe_open.rs`).
+- [x] Sondas de decodificación en la GPU y de presentación (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
+- [x] Contrato de instalación (`fexarium.json`, su guarda, el zip de una versión y su comprobación) y `--version`.

@@ -1,0 +1,40 @@
+name: Release
+
+# A tag v<version> publishes that version: the zip of the install contract and its .sha256.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  SPECTRIFEX_NO_HARDWARE: "1"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: FFmpeg
+        run: powershell -File tools/get_ffmpeg.ps1
+      - name: Check
+        run: powershell -File tools/check.ps1
+      # Fails when the tag is not "v" + the version of the project.
+      - name: Package
+        shell: powershell
+        run: powershell -File tools/package.ps1 -Version $env:GITHUB_REF_NAME.Substring(1)
+      # Without `probe`: the test clips need an NVIDIA GPU to be made.
+      - name: Install check
+        run: powershell -File tools/check_install.ps1 -SkipProbe
+      - name: Publish
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "dist/spectrifex-$($env:GITHUB_REF_NAME.Substring(1))-windows-x86_64.zip"
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --verify-tag --title "Spectrifex $env:GITHUB_REF_NAME" --generate-notes
