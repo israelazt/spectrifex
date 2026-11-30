@@ -5,5 +5,8 @@
 #![forbid(unsafe_code)]
 
 pub mod example;
+pub mod layout;
 pub mod log;
+pub mod media;
+pub mod playback;
 pub mod ports;
