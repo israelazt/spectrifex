@@ -17,6 +17,7 @@ pub mod media_report;
 pub mod model;
 pub mod playback;
 pub mod ports;
+pub mod presentation;
 pub mod settings;
 pub mod speed;
 pub mod sync;

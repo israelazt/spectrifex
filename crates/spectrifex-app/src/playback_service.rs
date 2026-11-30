@@ -264,6 +264,10 @@ impl PlaybackService {
             SessionEvent::Ended => {
                 if self.apply(PlaybackEvent::Ended) {
                     self.seek_to = None;
+                    // Nothing more to play: the sound card is let go.
+                    if let Some(session) = self.session.as_mut() {
+                        session.pause();
+                    }
                 }
             }
             SessionEvent::Failed(reason) => return Some(self.fail(reason)),
@@ -409,6 +413,13 @@ mod tests {
         assert_eq!(bench.service.position(), MediaTime::ZERO);
         bench.service.seek_relative(600_000);
         assert_eq!(bench.service.position(), secs(100));
+    }
+
+    #[test]
+    fn at_the_end_the_session_stops_playing() {
+        let mut bench = Bench::opened(true);
+        bench.news(SessionEvent::Ended);
+        assert_eq!(bench.orders().last(), Some(&Order::Pause));
     }
 
     #[test]
