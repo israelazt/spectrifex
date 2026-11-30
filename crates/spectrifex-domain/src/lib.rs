@@ -10,3 +10,4 @@ pub mod log;
 pub mod media;
 pub mod playback;
 pub mod ports;
+pub mod sync;
