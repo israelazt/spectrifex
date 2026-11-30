@@ -1,6 +1,7 @@
 //! Opens a file with FFmpeg and starts the threads of its session. Dropping the
 //! session stops and joins them before anything of FFmpeg is freed.
 
+use std::cell::OnceCell;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -16,19 +17,43 @@ use super::control::Control;
 use super::demux::{Demuxer, Played};
 use super::queue::PacketQueues;
 use super::read_info::media_info;
-use crate::ffmpeg::{init_logging, FormatCtx, Packet};
+use crate::ffmpeg::{init_logging, FormatCtx, Packet, Parameters};
+use crate::gpu::Gpu;
 
 /// How much of the file is read to find out what it has.
 const PROBE_OPTIONS: [(&str, &str); 2] = [("probesize", "1000000"), ("analyzeduration", "1000000")];
 
 #[derive(Default)]
-pub struct FfmpegOpener;
+pub struct FfmpegOpener {
+    /// Made the first time something needs it: listing a file does not.
+    gpu: OnceCell<Arc<Gpu>>,
+}
 
 impl FfmpegOpener {
     pub fn new() -> Self {
         init_logging();
-        Self
+        Self::default()
     }
+
+    pub(super) fn gpu(&self) -> Result<Arc<Gpu>, String> {
+        if let Some(gpu) = self.gpu.get() {
+            return Ok(Arc::clone(gpu));
+        }
+        let gpu = Arc::new(Gpu::new()?);
+        Ok(Arc::clone(self.gpu.get_or_init(|| gpu)))
+    }
+}
+
+/// The number and the codec parameters of the video that gets played.
+pub(super) fn video_parameters(input: &FormatCtx) -> Result<Option<(usize, Parameters)>, String> {
+    let info = media_info(input);
+    let Some(index) = played(&info)?.video else {
+        return Ok(None);
+    };
+    let stream = *input.streams().get(index).ok_or("pista desconocida")?;
+    // SAFETY: a stream of the open file.
+    let parameters = unsafe { Parameters::copy_of((*stream).codecpar) }?;
+    Ok(Some((index, parameters)))
 }
 
 impl MediaOpener for FfmpegOpener {
@@ -52,7 +77,7 @@ fn played(info: &MediaInfo) -> Result<Played, String> {
     Ok(Played { video, audio })
 }
 
-fn open_input(path: &Path) -> Result<FormatCtx, String> {
+pub(super) fn open_input(path: &Path) -> Result<FormatCtx, String> {
     if !path.is_file() {
         return Err(texts::MISSING_FILE.into());
     }
@@ -81,7 +106,7 @@ impl FfmpegSession {
             tracks.audio.is_some(),
             Box::new(|| {}),
         ));
-        let control = Arc::new(Control::default());
+        let control = Arc::new(Control::new(Arc::new(|| {})));
         let mut session = Self {
             info,
             queues,

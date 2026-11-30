@@ -67,6 +67,11 @@ owner!(
     |p| unsafe { ff::av_buffer_unref(p) }
 );
 owner!(
+    /// A copy of what a stream says its codec needs.
+    Parameters(ff::AVCodecParameters),
+    |p| unsafe { ff::avcodec_parameters_free(p) }
+);
+owner!(
     /// An audio converter.
     SwrCtx(ff::SwrContext),
     |p| unsafe { ff::swr_free(p) }
@@ -88,6 +93,20 @@ impl Frame {
     pub fn new() -> Result<Self, String> {
         // SAFETY: a plain allocation that nobody else holds.
         unsafe { Self::from_raw(ff::av_frame_alloc()) }.ok_or_else(|| "sin memoria".into())
+    }
+}
+
+impl Parameters {
+    /// # Safety
+    /// `from` points to the parameters of a stream of an open file.
+    pub unsafe fn copy_of(from: *const ff::AVCodecParameters) -> Result<Self, String> {
+        // SAFETY: a plain allocation that nobody else holds.
+        let copy =
+            unsafe { Self::from_raw(ff::avcodec_parameters_alloc()) }.ok_or("sin memoria")?;
+        // SAFETY: both are valid; the caller vouches for the source.
+        let ret = unsafe { ff::avcodec_parameters_copy(copy.0, from) };
+        check(ret, "avcodec_parameters_copy")?;
+        Ok(copy)
     }
 }
 

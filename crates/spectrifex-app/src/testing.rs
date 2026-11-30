@@ -6,11 +6,12 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use spectrifex_domain::decode_report::DecodeReport;
 use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::layout::PixelSize;
-use spectrifex_domain::media::{MediaInfo, MediaTime, PlaybackStats};
+use spectrifex_domain::media::{DecodePath, MediaInfo, MediaTime, PlaybackStats};
 use spectrifex_domain::ports::{
-    Clock, Host, MediaOpener, MediaSession, SessionEvent, SettingsStore, Surface,
+    Clock, DecodeBencher, Host, MediaOpener, MediaSession, SessionEvent, SettingsStore, Surface,
 };
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
@@ -74,6 +75,19 @@ impl MediaOpener for FakeOpener {
             playing_since: None,
             speed: Speed::NORMAL,
         }))
+    }
+}
+
+/// Answers with the frames it was asked for.
+impl DecodeBencher for FakeOpener {
+    fn decode_bench(&self, _: &Path, frames: u32, _: bool) -> Result<DecodeReport, String> {
+        Ok(DecodeReport {
+            decoder: "fake".into(),
+            path: DecodePath::Hardware,
+            frames,
+            elapsed: MediaTime::ZERO,
+            cpu: MediaTime::ZERO,
+        })
     }
 }
 

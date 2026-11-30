@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::decode_report::DecodeReport;
 use crate::draw::DrawList;
 use crate::layout::PixelSize;
 use crate::media::{MediaInfo, MediaTime, PlaybackStats};
@@ -29,6 +30,18 @@ pub trait MediaOpener {
     /// Opens a file and starts its threads, paused at the first frame. The
     /// error is the reason, said for the user.
     fn open(&self, path: &Path) -> Result<Box<dyn MediaSession>, String>;
+}
+
+/// Measures the decoder of a file, without painting.
+pub trait DecodeBencher {
+    /// Decodes up to `frames` frames of the video as fast as it can; with
+    /// `software`, without the GPU.
+    fn decode_bench(
+        &self,
+        path: &Path,
+        frames: u32,
+        software: bool,
+    ) -> Result<DecodeReport, String>;
 }
 
 /// An open file being played. Dropping it closes the file. No call waits for

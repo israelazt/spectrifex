@@ -8,14 +8,26 @@
 mod info;
 mod queue;
 
+mod nv12;
+
+#[cfg(windows)]
+mod bench;
 #[cfg(windows)]
 mod control;
 #[cfg(windows)]
+mod decoder;
+#[cfg(windows)]
 mod demux;
+#[cfg(windows)]
+mod frame;
 #[cfg(windows)]
 mod open;
 #[cfg(windows)]
 mod read_info;
+#[cfg(windows)]
+mod upload;
+#[cfg(windows)]
+mod video;
 
 #[cfg(windows)]
 pub use open::FfmpegOpener;

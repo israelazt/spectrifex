@@ -7,6 +7,8 @@ mod clock;
 #[cfg(windows)]
 mod data_folder;
 mod ffmpeg;
+#[cfg(windows)]
+mod gpu;
 mod log_console;
 mod log_file;
 mod session;

@@ -13,6 +13,9 @@ pub const MISSING_FILE: &str = "No se encuentra el archivo";
 /// The reason when there is nothing to play in the file.
 pub const NO_TRACKS: &str = "El archivo no tiene vídeo ni audio";
 
+/// The reason when a video is needed and there is none.
+pub const NO_VIDEO: &str = "El archivo no tiene vídeo";
+
 /// The first line when a file cannot be opened.
 pub fn cannot_open(name: &str) -> String {
     format!("No se puede abrir {name}")

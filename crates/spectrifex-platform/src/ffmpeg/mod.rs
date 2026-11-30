@@ -16,6 +16,6 @@ mod logging;
 #[cfg(windows)]
 pub use error::{check, error_text, text, END_OF_FILE, TRY_AGAIN};
 #[cfg(windows)]
-pub use handles::{BufferRef, CodecCtx, FilterGraph, FormatCtx, Frame, Packet, SwrCtx};
+pub use handles::{BufferRef, CodecCtx, FilterGraph, FormatCtx, Frame, Packet, Parameters, SwrCtx};
 #[cfg(windows)]
 pub use logging::init_logging;

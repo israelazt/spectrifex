@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use spectrifex_domain::ports::MediaOpener;
+use spectrifex_domain::ports::{DecodeBencher, MediaOpener};
 use spectrifex_domain::texts;
 
 /// The frames `decode-bench` decodes when not told how many.
@@ -82,11 +82,11 @@ impl Command {
     }
 
     /// Runs an order of the console. The window is the program's to open.
-    pub fn run(&self, opener: &dyn MediaOpener) -> Output {
+    pub fn run<E: MediaOpener + DecodeBencher>(&self, engine: &E) -> Output {
         match self {
             Self::Version => Output::done(concat!("spectrifex ", env!("CARGO_PKG_VERSION"))),
             Self::Help => Output::done(HELP),
-            Self::Probe { path, json } => match opener.open(path) {
+            Self::Probe { path, json } => match engine.open(path) {
                 Ok(session) => Output::done(if *json {
                     session.info().to_json()
                 } else {
@@ -97,9 +97,14 @@ impl Command {
                     Output::failed(format!("{}: {reason}", texts::cannot_open(&name)))
                 }
             },
-            Self::DecodeBench { .. } => {
-                Output::failed("decode-bench: disponible tras la tarea 4.3")
-            }
+            Self::DecodeBench {
+                path,
+                frames,
+                software,
+            } => match engine.decode_bench(path, *frames, *software) {
+                Ok(report) => Output::done(report.to_text()),
+                Err(reason) => Output::failed(reason),
+            },
             Self::Window(_) => Output::failed("la ventana todavía no existe"),
         }
     }
@@ -242,6 +247,17 @@ mod tests {
             out.text,
             format!("spectrifex {}", env!("CARGO_PKG_VERSION"))
         );
+    }
+
+    #[test]
+    fn decode_bench_writes_what_was_measured() {
+        let order = Command::DecodeBench {
+            path: "x".into(),
+            frames: 7,
+            software: true,
+        };
+        let out = order.run(&FakeOpener::default());
+        assert!(out.ok && out.text.contains("7 fotogramas"), "{}", out.text);
     }
 
     #[test]
