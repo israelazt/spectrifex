@@ -1064,6 +1064,42 @@ pub const AV_OPT_SERIALIZE_SKIP_DEFAULTS: u32 = 1;
 pub const AV_OPT_SERIALIZE_OPT_FLAGS_EXACT: u32 = 2;
 #[doc = "< Serialize options in possible children of the given object."]
 pub const AV_OPT_SERIALIZE_SEARCH_CHILDREN: u32 = 4;
+#[doc = " Pixel format is big-endian."]
+pub const AV_PIX_FMT_FLAG_BE: u32 = 1;
+#[doc = " Pixel format has a palette in data[1], values are indexes in this palette."]
+pub const AV_PIX_FMT_FLAG_PAL: u32 = 2;
+#[doc = " All values of a component are bit-wise packed end to end."]
+pub const AV_PIX_FMT_FLAG_BITSTREAM: u32 = 4;
+#[doc = " Pixel format is an HW accelerated format."]
+pub const AV_PIX_FMT_FLAG_HWACCEL: u32 = 8;
+#[doc = " At least one pixel component is not in the first data plane."]
+pub const AV_PIX_FMT_FLAG_PLANAR: u32 = 16;
+#[doc = " The pixel format contains RGB-like data (as opposed to YUV/grayscale)."]
+pub const AV_PIX_FMT_FLAG_RGB: u32 = 32;
+#[doc = " The pixel format has an alpha channel. This is set on all formats that\n support alpha in some way, including AV_PIX_FMT_PAL8. The alpha is always\n straight, never pre-multiplied.\n\n If a codec or a filter does not support alpha, it should set all alpha to\n opaque, or use the equivalent pixel formats without alpha component, e.g.\n AV_PIX_FMT_RGB0 (or AV_PIX_FMT_RGB24 etc.) instead of AV_PIX_FMT_RGBA."]
+pub const AV_PIX_FMT_FLAG_ALPHA: u32 = 128;
+#[doc = " The pixel format is following a Bayer pattern"]
+pub const AV_PIX_FMT_FLAG_BAYER: u32 = 256;
+#[doc = " The pixel format contains IEEE-754 floating point values. Precision (double,\n single, or half) should be determined by the pixel size (64, 32, or 16 bits)."]
+pub const AV_PIX_FMT_FLAG_FLOAT: u32 = 512;
+#[doc = " The pixel format contains XYZ-like data (as opposed to YUV/RGB/grayscale)."]
+pub const AV_PIX_FMT_FLAG_XYZ: u32 = 1024;
+#[doc = "< loss due to resolution change"]
+pub const FF_LOSS_RESOLUTION: u32 = 1;
+#[doc = "< loss due to color depth change"]
+pub const FF_LOSS_DEPTH: u32 = 2;
+#[doc = "< loss due to color space conversion"]
+pub const FF_LOSS_COLORSPACE: u32 = 4;
+#[doc = "< loss of alpha bits"]
+pub const FF_LOSS_ALPHA: u32 = 8;
+#[doc = "< loss due to color quantization"]
+pub const FF_LOSS_COLORQUANT: u32 = 16;
+#[doc = "< loss of chroma (e.g. RGB to gray conversion)"]
+pub const FF_LOSS_CHROMA: u32 = 32;
+#[doc = "< loss due to unneeded extra resolution"]
+pub const FF_LOSS_EXCESS_RESOLUTION: u32 = 64;
+#[doc = "< loss due to unneeded extra color depth"]
+pub const FF_LOSS_EXCESS_DEPTH: u32 = 128;
 #[doc = " Tell av_buffersink_get_buffer_ref() to read video/samples buffer\n reference, but not remove it from the buffer. This is useful if you\n need only to read a video/samples buffer, without to fetch it."]
 pub const AV_BUFFERSINK_FLAG_PEEK: u32 = 1;
 #[doc = " Tell av_buffersink_get_buffer_ref() not to request a frame from its input.\n If a frame is already buffered, it is read (and removed from the buffer),\n but if no frame is present, return AVERROR(EAGAIN)."]
@@ -9269,6 +9305,278 @@ unsafe extern "C" {
         key: *const ::std::os::raw::c_char,
         flags: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Extract the rotation component of the transformation matrix.\n\n @param matrix the transformation matrix\n @return the angle (in degrees) by which the transformation rotates the frame\n         counterclockwise. The angle will be in range [-180.0, 180.0],\n         or NaN if the matrix is singular.\n\n @note floating point numbers are inherently inexact, so callers are\n       recommended to round the return value to nearest integer before use."]
+    pub fn av_display_rotation_get(matrix: *const i32) -> f64;
+}
+unsafe extern "C" {
+    #[doc = " Initialize a transformation matrix describing a pure clockwise\n rotation by the specified angle (in degrees).\n\n @param[out] matrix a transformation matrix (will be fully overwritten\n                    by this function)\n @param angle rotation angle in degrees."]
+    pub fn av_display_rotation_set(matrix: *mut i32, angle: f64);
+}
+unsafe extern "C" {
+    #[doc = " Flip the input matrix horizontally and/or vertically.\n\n @param[in,out] matrix a transformation matrix\n @param hflip whether the matrix should be flipped horizontally\n @param vflip whether the matrix should be flipped vertically"]
+    pub fn av_display_matrix_flip(
+        matrix: *mut i32,
+        hflip: ::std::os::raw::c_int,
+        vflip: ::std::os::raw::c_int,
+    );
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct AVComponentDescriptor {
+    #[doc = " Which of the 4 planes contains the component."]
+    pub plane: ::std::os::raw::c_int,
+    #[doc = " Number of elements between 2 horizontally consecutive pixels.\n Elements are bits for bitstream formats, bytes otherwise."]
+    pub step: ::std::os::raw::c_int,
+    #[doc = " Number of elements before the component of the first pixel.\n Elements are bits for bitstream formats, bytes otherwise."]
+    pub offset: ::std::os::raw::c_int,
+    #[doc = " Number of least significant bits that must be shifted away\n to get the value."]
+    pub shift: ::std::os::raw::c_int,
+    #[doc = " Number of bits in the component."]
+    pub depth: ::std::os::raw::c_int,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of AVComponentDescriptor"][::std::mem::size_of::<AVComponentDescriptor>() - 20usize];
+    ["Alignment of AVComponentDescriptor"]
+        [::std::mem::align_of::<AVComponentDescriptor>() - 4usize];
+    ["Offset of field: AVComponentDescriptor::plane"]
+        [::std::mem::offset_of!(AVComponentDescriptor, plane) - 0usize];
+    ["Offset of field: AVComponentDescriptor::step"]
+        [::std::mem::offset_of!(AVComponentDescriptor, step) - 4usize];
+    ["Offset of field: AVComponentDescriptor::offset"]
+        [::std::mem::offset_of!(AVComponentDescriptor, offset) - 8usize];
+    ["Offset of field: AVComponentDescriptor::shift"]
+        [::std::mem::offset_of!(AVComponentDescriptor, shift) - 12usize];
+    ["Offset of field: AVComponentDescriptor::depth"]
+        [::std::mem::offset_of!(AVComponentDescriptor, depth) - 16usize];
+};
+#[doc = " Descriptor that unambiguously describes how the bits of a pixel are\n stored in the up to 4 data planes of an image. It also stores the\n subsampling factors and number of components.\n\n @note This is separate of the colorspace (RGB, YCbCr, YPbPr, JPEG-style YUV\n       and all the YUV variants) AVPixFmtDescriptor just stores how values\n       are stored not what these values represent."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct AVPixFmtDescriptor {
+    pub name: *const ::std::os::raw::c_char,
+    #[doc = "< The number of components each pixel has, (1-4)"]
+    pub nb_components: u8,
+    #[doc = " Amount to shift the luma width right to find the chroma width.\n For YV12 this is 1 for example.\n chroma_width = AV_CEIL_RSHIFT(luma_width, log2_chroma_w)\n The note above is needed to ensure rounding up.\n This value only refers to the chroma components."]
+    pub log2_chroma_w: u8,
+    #[doc = " Amount to shift the luma height right to find the chroma height.\n For YV12 this is 1 for example.\n chroma_height= AV_CEIL_RSHIFT(luma_height, log2_chroma_h)\n The note above is needed to ensure rounding up.\n This value only refers to the chroma components."]
+    pub log2_chroma_h: u8,
+    #[doc = " Combination of AV_PIX_FMT_FLAG_... flags."]
+    pub flags: u64,
+    #[doc = " Parameters that describe how pixels are packed.\n If the format has 1 or 2 components, then luma is 0.\n If the format has 3 or 4 components:\n   if the RGB flag is set then 0 is red, 1 is green and 2 is blue;\n   otherwise 0 is luma, 1 is chroma-U and 2 is chroma-V.\n\n If present, the Alpha channel is always the last component."]
+    pub comp: [AVComponentDescriptor; 4usize],
+    #[doc = " Alternative comma-separated names."]
+    pub alias: *const ::std::os::raw::c_char,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of AVPixFmtDescriptor"][::std::mem::size_of::<AVPixFmtDescriptor>() - 112usize];
+    ["Alignment of AVPixFmtDescriptor"][::std::mem::align_of::<AVPixFmtDescriptor>() - 8usize];
+    ["Offset of field: AVPixFmtDescriptor::name"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, name) - 0usize];
+    ["Offset of field: AVPixFmtDescriptor::nb_components"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, nb_components) - 8usize];
+    ["Offset of field: AVPixFmtDescriptor::log2_chroma_w"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, log2_chroma_w) - 9usize];
+    ["Offset of field: AVPixFmtDescriptor::log2_chroma_h"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, log2_chroma_h) - 10usize];
+    ["Offset of field: AVPixFmtDescriptor::flags"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, flags) - 16usize];
+    ["Offset of field: AVPixFmtDescriptor::comp"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, comp) - 24usize];
+    ["Offset of field: AVPixFmtDescriptor::alias"]
+        [::std::mem::offset_of!(AVPixFmtDescriptor, alias) - 104usize];
+};
+unsafe extern "C" {
+    #[doc = " Return the number of bits per pixel used by the pixel format\n described by pixdesc. Note that this is not the same as the number\n of bits per sample.\n\n The returned number of bits refers to the number of bits actually\n used for storing the pixel information, that is padding bits are\n not counted."]
+    pub fn av_get_bits_per_pixel(pixdesc: *const AVPixFmtDescriptor) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Return the number of bits per pixel for the pixel format\n described by pixdesc, including any padding or unused bits."]
+    pub fn av_get_padded_bits_per_pixel(
+        pixdesc: *const AVPixFmtDescriptor,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return a pixel format descriptor for provided pixel format or NULL if\n this pixel format is unknown."]
+    pub fn av_pix_fmt_desc_get(pix_fmt: AVPixelFormat) -> *const AVPixFmtDescriptor;
+}
+unsafe extern "C" {
+    #[doc = " Iterate over all pixel format descriptors known to libavutil.\n\n @param prev previous descriptor. NULL to get the first descriptor.\n\n @return next descriptor or NULL after the last descriptor"]
+    pub fn av_pix_fmt_desc_next(prev: *const AVPixFmtDescriptor) -> *const AVPixFmtDescriptor;
+}
+unsafe extern "C" {
+    #[doc = " @return an AVPixelFormat id described by desc, or AV_PIX_FMT_NONE if desc\n is not a valid pointer to a pixel format descriptor."]
+    pub fn av_pix_fmt_desc_get_id(desc: *const AVPixFmtDescriptor) -> AVPixelFormat;
+}
+unsafe extern "C" {
+    #[doc = " Utility function to access log2_chroma_w log2_chroma_h from\n the pixel format AVPixFmtDescriptor.\n\n @param[in]  pix_fmt the pixel format\n @param[out] h_shift store log2_chroma_w (horizontal/width shift)\n @param[out] v_shift store log2_chroma_h (vertical/height shift)\n\n @return 0 on success, AVERROR(ENOSYS) on invalid or unknown pixel format"]
+    pub fn av_pix_fmt_get_chroma_sub_sample(
+        pix_fmt: AVPixelFormat,
+        h_shift: *mut ::std::os::raw::c_int,
+        v_shift: *mut ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return number of planes in pix_fmt, a negative AVERROR if pix_fmt is not a\n valid pixel format."]
+    pub fn av_pix_fmt_count_planes(pix_fmt: AVPixelFormat) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return the name for provided color range or NULL if unknown."]
+    pub fn av_color_range_name(range: AVColorRange) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " @return the AVColorRange value for name or an AVError if not found."]
+    pub fn av_color_range_from_name(name: *const ::std::os::raw::c_char) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return the name for provided color primaries or NULL if unknown."]
+    pub fn av_color_primaries_name(primaries: AVColorPrimaries) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " @return the AVColorPrimaries value for name or an AVError if not found."]
+    pub fn av_color_primaries_from_name(
+        name: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return the name for provided color transfer or NULL if unknown."]
+    pub fn av_color_transfer_name(
+        transfer: AVColorTransferCharacteristic,
+    ) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " @return the AVColorTransferCharacteristic value for name or an AVError if not found."]
+    pub fn av_color_transfer_from_name(
+        name: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return the name for provided color space or NULL if unknown."]
+    pub fn av_color_space_name(space: AVColorSpace) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " @return the AVColorSpace value for name or an AVError if not found."]
+    pub fn av_color_space_from_name(name: *const ::std::os::raw::c_char) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " @return the name for provided chroma location or NULL if unknown."]
+    pub fn av_chroma_location_name(location: AVChromaLocation) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " @return the AVChromaLocation value for name or an AVError if not found."]
+    pub fn av_chroma_location_from_name(
+        name: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Converts AVChromaLocation to swscale x/y chroma position.\n\n The positions represent the chroma (0,0) position in a coordinates system\n with luma (0,0) representing the origin and luma(1,1) representing 256,256\n\n @param xpos  horizontal chroma sample position\n @param ypos  vertical   chroma sample position"]
+    pub fn av_chroma_location_enum_to_pos(
+        xpos: *mut ::std::os::raw::c_int,
+        ypos: *mut ::std::os::raw::c_int,
+        pos: AVChromaLocation,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Converts swscale x/y chroma position to AVChromaLocation.\n\n The positions represent the chroma (0,0) position in a coordinates system\n with luma (0,0) representing the origin and luma(1,1) representing 256,256\n\n @param xpos  horizontal chroma sample position\n @param ypos  vertical   chroma sample position"]
+    pub fn av_chroma_location_pos_to_enum(
+        xpos: ::std::os::raw::c_int,
+        ypos: ::std::os::raw::c_int,
+    ) -> AVChromaLocation;
+}
+unsafe extern "C" {
+    #[doc = " Return the pixel format corresponding to name.\n\n If there is no pixel format with name name, then looks for a\n pixel format with the name corresponding to the native endian\n format of name.\n For example in a little-endian system, first looks for \"gray16\",\n then for \"gray16le\".\n\n Finally if no pixel format has been found, returns AV_PIX_FMT_NONE."]
+    pub fn av_get_pix_fmt(name: *const ::std::os::raw::c_char) -> AVPixelFormat;
+}
+unsafe extern "C" {
+    #[doc = " Return the short name for a pixel format, NULL in case pix_fmt is\n unknown.\n\n @see av_get_pix_fmt(), av_get_pix_fmt_string()"]
+    pub fn av_get_pix_fmt_name(pix_fmt: AVPixelFormat) -> *const ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Print in buf the string corresponding to the pixel format with\n number pix_fmt, or a header if pix_fmt is negative.\n\n @param buf the buffer where to write the string\n @param buf_size the size of buf\n @param pix_fmt the number of the pixel format to print the\n corresponding info string, or a negative value to print the\n corresponding header."]
+    pub fn av_get_pix_fmt_string(
+        buf: *mut ::std::os::raw::c_char,
+        buf_size: ::std::os::raw::c_int,
+        pix_fmt: AVPixelFormat,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Read a line from an image, and write the values of the\n pixel format component c to dst.\n\n @param data the array containing the pointers to the planes of the image\n @param linesize the array containing the linesizes of the image\n @param desc the pixel format descriptor for the image\n @param x the horizontal coordinate of the first pixel to read\n @param y the vertical coordinate of the first pixel to read\n @param w the width of the line to read, that is the number of\n values to write to dst\n @param read_pal_component if not zero and the format is a paletted\n format writes the values corresponding to the palette\n component c in data[1] to dst, rather than the palette indexes in\n data[0]. The behavior is undefined if the format is not paletted.\n @param dst_element_size size of elements in dst array (2 or 4 byte)"]
+    pub fn av_read_image_line2(
+        dst: *mut ::std::os::raw::c_void,
+        data: *mut *const u8,
+        linesize: *const ::std::os::raw::c_int,
+        desc: *const AVPixFmtDescriptor,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        c: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        read_pal_component: ::std::os::raw::c_int,
+        dst_element_size: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    pub fn av_read_image_line(
+        dst: *mut u16,
+        data: *mut *const u8,
+        linesize: *const ::std::os::raw::c_int,
+        desc: *const AVPixFmtDescriptor,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        c: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        read_pal_component: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Write the values from src to the pixel format component c of an\n image line.\n\n @param src array containing the values to write\n @param data the array containing the pointers to the planes of the\n image to write into. It is supposed to be zeroed.\n @param linesize the array containing the linesizes of the image\n @param desc the pixel format descriptor for the image\n @param x the horizontal coordinate of the first pixel to write\n @param y the vertical coordinate of the first pixel to write\n @param w the width of the line to write, that is the number of\n values to write to the image line\n @param src_element_size size of elements in src array (2 or 4 byte)"]
+    pub fn av_write_image_line2(
+        src: *const ::std::os::raw::c_void,
+        data: *mut *mut u8,
+        linesize: *const ::std::os::raw::c_int,
+        desc: *const AVPixFmtDescriptor,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        c: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        src_element_size: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    pub fn av_write_image_line(
+        src: *const u16,
+        data: *mut *mut u8,
+        linesize: *const ::std::os::raw::c_int,
+        desc: *const AVPixFmtDescriptor,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        c: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Utility function to swap the endianness of a pixel format.\n\n @param[in]  pix_fmt the pixel format\n\n @return pixel format with swapped endianness if it exists,\n otherwise AV_PIX_FMT_NONE"]
+    pub fn av_pix_fmt_swap_endianness(pix_fmt: AVPixelFormat) -> AVPixelFormat;
+}
+unsafe extern "C" {
+    #[doc = " Compute what kind of losses will occur when converting from one specific\n pixel format to another.\n When converting from one pixel format to another, information loss may occur.\n For example, when converting from RGB24 to GRAY, the color information will\n be lost. Similarly, other losses occur when converting from some formats to\n other formats. These losses can involve loss of chroma, but also loss of\n resolution, loss of color depth, loss due to the color space conversion, loss\n of the alpha bits or loss due to color quantization.\n av_get_fix_fmt_loss() informs you about the various types of losses\n which will occur when converting from one pixel format to another.\n\n @param[in] dst_pix_fmt destination pixel format\n @param[in] src_pix_fmt source pixel format\n @param[in] has_alpha Whether the source pixel format alpha channel is used.\n @return Combination of flags informing you what kind of losses will occur\n (maximum loss for an invalid dst_pix_fmt)."]
+    pub fn av_get_pix_fmt_loss(
+        dst_pix_fmt: AVPixelFormat,
+        src_pix_fmt: AVPixelFormat,
+        has_alpha: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Compute what kind of losses will occur when converting from one specific\n pixel format to another.\n When converting from one pixel format to another, information loss may occur.\n For example, when converting from RGB24 to GRAY, the color information will\n be lost. Similarly, other losses occur when converting from some formats to\n other formats. These losses can involve loss of chroma, but also loss of\n resolution, loss of color depth, loss due to the color space conversion, loss\n of the alpha bits or loss due to color quantization.\n av_get_fix_fmt_loss() informs you about the various types of losses\n which will occur when converting from one pixel format to another.\n\n @param[in] dst_pix_fmt destination pixel format\n @param[in] src_pix_fmt source pixel format\n @param[in] has_alpha Whether the source pixel format alpha channel is used.\n @return Combination of flags informing you what kind of losses will occur\n (maximum loss for an invalid dst_pix_fmt)."]
+    pub fn av_find_best_pix_fmt_of_2(
+        dst_pix_fmt1: AVPixelFormat,
+        dst_pix_fmt2: AVPixelFormat,
+        src_pix_fmt: AVPixelFormat,
+        has_alpha: ::std::os::raw::c_int,
+        loss_ptr: *mut ::std::os::raw::c_int,
+    ) -> AVPixelFormat;
 }
 pub const SwrDitherType_SWR_DITHER_NONE: SwrDitherType = 0;
 pub const SwrDitherType_SWR_DITHER_RECTANGULAR: SwrDitherType = 1;

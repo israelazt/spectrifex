@@ -6,11 +6,14 @@
 mod clock;
 #[cfg(windows)]
 mod data_folder;
+mod ffmpeg;
 mod log_console;
 mod log_file;
 mod settings_file;
 #[cfg(test)]
 mod test_folder;
+#[cfg(all(test, windows))]
+mod test_media;
 
 pub use clock::SystemClock;
 #[cfg(windows)]

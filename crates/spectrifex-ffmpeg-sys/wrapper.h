@@ -4,6 +4,8 @@
 #include <libavutil/hwcontext.h>
 #include <libavutil/hwcontext_d3d11va.h>
 #include <libavutil/opt.h>
+#include <libavutil/display.h>
+#include <libavutil/pixdesc.h>
 #include <libswresample/swresample.h>
 #include <libavfilter/avfilter.h>
 #include <libavfilter/buffersrc.h>
