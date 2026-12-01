@@ -74,13 +74,15 @@ fn dependencies_of(krate: &str) -> Vec<String> {
 fn each_crate_depends_only_on_what_the_layers_allow() {
     // crate -> every dependency it may have. Dependencies go only downward:
     // domain <- platform, app <- the binary. A new one is added here with a reason.
-    let allowed: [(&str, &[&str]); 4] = [
+    let allowed: [(&str, &[&str]); 5] = [
         ("spectrifex-domain", &["serde", "serde_json"]),
         (
             "spectrifex-platform",
             &["spectrifex-domain", FFMPEG_SYS, "windows"],
         ),
         ("spectrifex-app", &["spectrifex-domain"]),
+        // The look: only the domain, so it cannot reach the system.
+        ("spectrifex-ui", &["spectrifex-domain"]),
         (
             "spectrifex",
             // `windows` only for what src/os/windows.rs asks of the system;
@@ -89,6 +91,7 @@ fn each_crate_depends_only_on_what_the_layers_allow() {
                 "spectrifex-domain",
                 "spectrifex-platform",
                 "spectrifex-app",
+                "spectrifex-ui",
                 "windows",
                 "winit",
             ],

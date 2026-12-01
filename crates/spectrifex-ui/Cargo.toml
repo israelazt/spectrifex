@@ -1,0 +1,13 @@
+[package]
+name = "spectrifex-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# What the player looks like: it builds a list of things to draw from the
+# model and says what a click means. Nothing here touches the system.
+[dependencies]
+spectrifex-domain = { path = "../spectrifex-domain" }
