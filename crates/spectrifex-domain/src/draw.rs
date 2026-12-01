@@ -21,6 +21,13 @@ pub enum Font {
     MonoBold,
 }
 
+/// Where a line of text sits inside its box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    Left,
+    Centre,
+}
+
 /// A colour at a point of a gradient: `at` goes from 0.0, the left, to 1.0.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stop {
@@ -53,10 +60,11 @@ pub enum Draw {
         spread: f32,
         color: Rgba,
     },
-    /// One line, from the top left corner of its box.
+    /// One line, centred vertically in `area` and placed inside it as `align`
+    /// says. What does not fit is cut off at the edge of `area`.
     Text {
-        x: i32,
-        y: i32,
+        area: Rect,
+        align: Align,
         text: String,
         font: Font,
         size: f32,
