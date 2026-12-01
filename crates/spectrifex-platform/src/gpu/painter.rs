@@ -26,6 +26,10 @@ impl Target {
     pub fn new(texture: ID3D11Texture2D, size: (u32, u32)) -> Self {
         Self { texture, size }
     }
+
+    pub fn texture(&self) -> &ID3D11Texture2D {
+        &self.texture
+    }
 }
 
 /// What to draw.

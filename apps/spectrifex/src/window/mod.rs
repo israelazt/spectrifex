@@ -2,6 +2,8 @@
 //! handed to it. No decisions.
 
 mod keys;
+mod mouse;
+mod overlay;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -15,12 +17,14 @@ use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
 use spectrifex_domain::{log_error, texts};
 use spectrifex_platform::{create_screen, FileSettingsStore, SystemClock};
+use spectrifex_ui::pointer::Pointer;
 use winit::application::ApplicationHandler;
-use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::dpi::{LogicalSize, PhysicalSize};
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+use winit::platform::windows::WindowAttributesExtWindows;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Window, WindowId};
 
@@ -73,7 +77,11 @@ struct App {
 struct Player {
     core: Core,
     window: Arc<Window>,
-    pointer: Option<PhysicalPosition<f64>>,
+    pointer: Pointer,
+    /// The button is down on one of the bars of the card.
+    dragging: bool,
+    last_bar_press: Option<Instant>,
+    shown: overlay::Shown,
     /// Why the last file could not be opened. It goes in the title until the
     /// interface draws it (task 5.4).
     failure: Option<String>,
@@ -85,7 +93,10 @@ impl App {
         let attributes = Window::default_attributes()
             .with_title(APP_NAME)
             .with_inner_size(FIRST_SIZE)
-            .with_min_inner_size(SMALLEST_SIZE);
+            .with_min_inner_size(SMALLEST_SIZE)
+            // The title bar is ours (`spectrifex-ui`).
+            .with_decorations(false)
+            .with_undecorated_shadow(true);
         let window = events
             .create_window(attributes)
             .map_err(|e| format!("no se pudo crear la ventana: {e}"))?;
@@ -97,7 +108,7 @@ impl App {
             let _ = proxy.send_event(Woken);
         });
         let size = pixels(window.inner_size());
-        let (surface, opener) = create_screen(handle, size, waker)?;
+        let (surface, opener) = create_screen(handle, size, waker, spectrifex_ui::LUCIDE_FONT)?;
         let mut core = Core::new(Ports {
             opener: Box::new(opener),
             surface: Box::new(surface),
@@ -109,7 +120,10 @@ impl App {
         let mut player = Player {
             core,
             window,
-            pointer: None,
+            pointer: Pointer::default(),
+            dragging: false,
+            last_bar_press: None,
+            shown: overlay::Shown::default(),
             failure: None,
             title: APP_NAME.into(),
         };
@@ -181,13 +195,6 @@ impl Player {
             self.core.on_key(key, keys::mods(modifiers));
         }
     }
-
-    /// Windows also says the mouse moved when it did not.
-    fn pointer_moved(&mut self, to: PhysicalPosition<f64>) {
-        if self.pointer.replace(to) != Some(to) {
-            self.apply(Action::PointerMoved);
-        }
-    }
 }
 
 impl ApplicationHandler<Woken> for App {
@@ -226,7 +233,20 @@ impl ApplicationHandler<Woken> for App {
                 player.core.resize(pixels(size), scale);
             }
             WindowEvent::Moved(_) => player.follow_monitor(),
-            WindowEvent::DroppedFile(path) => player.apply(Action::Open(path)),
+            WindowEvent::HoveredFile(_) => player.file_over(true),
+            WindowEvent::HoveredFileCancelled => player.file_over(false),
+            WindowEvent::DroppedFile(path) => {
+                player.file_over(false);
+                player.apply(Action::Open(path));
+            }
+            WindowEvent::CursorLeft { .. } => player.pointer_left(),
+            WindowEvent::MouseWheel { delta, .. } => player.wheel(delta),
+            WindowEvent::MouseInput { state, button, .. } => {
+                let pressed = state == ElementState::Pressed;
+                if player.mouse_button(button, pressed) {
+                    events.exit();
+                }
+            }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
             WindowEvent::KeyboardInput { event, .. } => player.key(&event, self.modifiers),
             WindowEvent::CursorMoved { position, .. } => player.pointer_moved(position),
@@ -239,7 +259,9 @@ impl ApplicationHandler<Woken> for App {
             return;
         };
         let now = self.clock.monotonic();
-        let flow = match player.tick(now) {
+        let wake = player.tick(now);
+        player.refresh_overlay();
+        let flow = match wake {
             Some(wake) => {
                 let wait = (wake - now).as_secs_f64().max(0.0);
                 ControlFlow::WaitUntil(Instant::now() + std::time::Duration::from_secs_f64(wait))

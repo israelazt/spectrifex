@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::decode_report::DecodeReport;
 use crate::draw::DrawList;
-use crate::layout::PixelSize;
+use crate::layout::{PixelSize, Rect};
 use crate::media::{MediaInfo, MediaTime, PlaybackStats};
 use crate::settings::Settings;
 use crate::speed::Speed;
@@ -72,6 +72,8 @@ pub trait Surface {
     /// What goes over the video. It is painted again only when `revision` is
     /// new; an empty list takes it away.
     fn set_overlay(&mut self, list: DrawList, revision: u64);
+    /// Where the video goes: the window under its title bar.
+    fn set_video_area(&mut self, area: Rect);
     /// The time between two refreshes of the window's monitor.
     fn set_refresh(&mut self, period: MediaTime);
 }

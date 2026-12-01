@@ -7,6 +7,7 @@ use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::time::Duration;
 
+use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::layout::{fit, PixelSize, Rect, Rotation};
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;
@@ -15,6 +16,7 @@ use spectrifex_domain::presentation::{next_step, Head, Moment, NextStep};
 
 use super::swapchain::Swapchain;
 use crate::gpu::{Gpu, Picture, VideoPainter};
+use crate::overlay::Overlay;
 use crate::session::{lock, DecodedFrame, FrameItem, Shared};
 use crate::win::{wait_any, Event, Timer};
 
@@ -22,6 +24,10 @@ use crate::win::{wait_any, Event, Timer};
 pub enum Order {
     Resize(PixelSize),
     Refresh(MediaTime),
+    /// What goes over the video; an empty list takes it away.
+    Overlay(DrawList),
+    /// Where the video goes: the window under its title bar.
+    VideoArea(Rect),
     /// Shows the video of this session from now on.
     Attach(Arc<Shared>),
     /// Forgets this session: the screen goes black if it is the one shown.
@@ -39,6 +45,10 @@ pub struct Presenter {
     gpu: Arc<Gpu>,
     swapchain: Swapchain,
     painter: VideoPainter,
+    /// The title bar and the card; `None` if they could not be made.
+    overlay: Option<Overlay>,
+    /// Where the video goes; the whole window until it is said.
+    video_area: Option<Rect>,
     source: Option<Arc<Shared>>,
     /// The picture on screen: painted again after a resize.
     current: Option<DecodedFrame>,
@@ -54,9 +64,11 @@ pub struct Presenter {
 }
 
 impl Presenter {
-    pub fn new(gpu: Arc<Gpu>, swapchain: Swapchain) -> Self {
+    pub fn new(gpu: Arc<Gpu>, swapchain: Swapchain, overlay: Option<Overlay>) -> Self {
         Self {
             painter: VideoPainter::new(Arc::clone(&gpu)),
+            overlay,
+            video_area: None,
             gpu,
             swapchain,
             source: None,
@@ -106,6 +118,16 @@ impl Presenter {
         match order {
             Order::Resize(size) => self.resize(size),
             Order::Refresh(period) => self.refresh = period,
+            Order::Overlay(list) => {
+                if let Some(overlay) = &mut self.overlay {
+                    overlay.set(list);
+                }
+                self.dirty = true;
+            }
+            Order::VideoArea(area) => {
+                self.video_area = Some(area);
+                self.dirty = true;
+            }
             Order::Attach(source) => {
                 self.clear();
                 self.source = Some(source);
@@ -135,8 +157,14 @@ impl Presenter {
             return;
         }
         self.painter.forget_targets();
+        if let Some(overlay) = &mut self.overlay {
+            overlay.let_go();
+        }
         if let Err(error) = self.swapchain.resize((size.width, size.height)) {
             log_error!("{error}");
+        }
+        if let Some(overlay) = &mut self.overlay {
+            overlay.resized();
         }
         self.dirty = true;
     }
@@ -233,11 +261,8 @@ impl Presenter {
         }
     }
 
-    /// The picture, as large as it fits, over black.
+    /// The picture, as large as it fits, over black, and the card over it.
     fn draw(&mut self) -> Result<(), String> {
-        let (Some(frame), Some(source)) = (&self.current, &self.source) else {
-            return self.swapchain.clear_black(&self.gpu);
-        };
         let (width, height) = self.swapchain.size();
         let whole = Rect {
             x: 0,
@@ -245,21 +270,31 @@ impl Presenter {
             width,
             height,
         };
-        let visible = PixelSize {
-            width: frame.size.0,
-            height: frame.size.1,
+        let room = self.video_area.unwrap_or(whole);
+        match (&self.current, &self.source) {
+            (Some(frame), Some(source)) => {
+                let visible = PixelSize {
+                    width: frame.size.0,
+                    height: frame.size.1,
+                };
+                // Turning the picture is task 7.2.
+                let area = fit(visible, source.look.sample_aspect, Rotation::None, room);
+                let (texture, slice) = frame.surface();
+                let picture = Picture {
+                    texture,
+                    slice,
+                    size: frame.size,
+                    color: source.look.color,
+                };
+                let target = self.swapchain.back_buffer()?;
+                self.painter.paint(&picture, target, area)?;
+            }
+            _ => self.swapchain.clear_black(&self.gpu)?,
+        }
+        let Some(overlay) = &mut self.overlay else {
+            return Ok(());
         };
-        // Turning the picture is task 7.2.
-        let area = fit(visible, source.look.sample_aspect, Rotation::None, whole);
-        let (texture, slice) = frame.surface();
-        let picture = Picture {
-            texture,
-            slice,
-            size: frame.size,
-            color: source.look.color,
-        };
-        let target = self.swapchain.back_buffer()?;
-        self.painter.paint(&picture, target, area)
+        overlay.put_over(self.swapchain.back_buffer()?)
     }
 }
 

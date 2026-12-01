@@ -6,7 +6,7 @@ use spectrifex_domain::action::Action;
 use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::keys::{action_for, Key, Mods};
-use spectrifex_domain::layout::PixelSize;
+use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::model::Model;
 use spectrifex_domain::playback::Playback;
@@ -83,6 +83,11 @@ impl Core {
     /// The time between two refreshes of the window's monitor.
     pub fn set_refresh(&mut self, period: MediaTime) {
         self.surface.set_refresh(period);
+    }
+
+    /// Where the video goes: the window under its title bar.
+    pub fn set_video_area(&mut self, area: Rect) {
+        self.surface.set_video_area(area);
     }
 
     /// What the interface drew for the current model.

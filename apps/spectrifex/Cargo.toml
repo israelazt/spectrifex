@@ -13,6 +13,7 @@ workspace = true
 spectrifex-domain = { path = "../../crates/spectrifex-domain" }
 spectrifex-platform = { path = "../../crates/spectrifex-platform" }
 spectrifex-app = { path = "../../crates/spectrifex-app" }
+spectrifex-ui = { path = "../../crates/spectrifex-ui" }
 winit.workspace = true
 
 # Only for src/os/windows.rs.

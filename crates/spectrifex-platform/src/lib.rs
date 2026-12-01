@@ -14,6 +14,8 @@ mod gpu;
 mod log_console;
 mod log_file;
 #[cfg(windows)]
+mod overlay;
+#[cfg(windows)]
 mod screen;
 mod session;
 mod settings_file;

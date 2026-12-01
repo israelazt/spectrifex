@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use spectrifex_domain::decode_report::DecodeReport;
 use spectrifex_domain::draw::DrawList;
-use spectrifex_domain::layout::PixelSize;
+use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::{DecodePath, MediaInfo, MediaTime, PlaybackStats};
 use spectrifex_domain::ports::{
     Clock, DecodeBencher, Host, MediaOpener, MediaSession, SessionEvent, SettingsStore, Surface,
@@ -184,6 +184,7 @@ impl Drop for FakeSession {
 pub enum SurfaceCall {
     Resize(PixelSize, f32),
     Overlay(DrawList, u64),
+    VideoArea(Rect),
     Refresh(MediaTime),
 }
 
@@ -203,6 +204,10 @@ impl Surface for FakeSurface {
         self.calls
             .borrow_mut()
             .push(SurfaceCall::Overlay(list, revision));
+    }
+
+    fn set_video_area(&mut self, area: Rect) {
+        self.calls.borrow_mut().push(SurfaceCall::VideoArea(area));
     }
 
     fn set_refresh(&mut self, period: MediaTime) {
@@ -346,12 +351,14 @@ mod tests {
         let mut handed = surface.clone();
         handed.resize(PixelSize::default(), 1.5);
         handed.set_overlay(DrawList::new(), 3);
+        handed.set_video_area(Rect::default());
         handed.set_refresh(micros(6_944));
         assert_eq!(
             *surface.calls.borrow(),
             [
                 SurfaceCall::Resize(PixelSize::default(), 1.5),
                 SurfaceCall::Overlay(DrawList::new(), 3),
+                SurfaceCall::VideoArea(Rect::default()),
                 SurfaceCall::Refresh(micros(6_944)),
             ]
         );

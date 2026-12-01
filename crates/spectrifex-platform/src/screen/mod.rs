@@ -9,14 +9,15 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
 use spectrifex_domain::draw::DrawList;
-use spectrifex_domain::layout::PixelSize;
-use spectrifex_domain::log_warn;
+use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Surface;
+use spectrifex_domain::{log_error, log_warn};
 
 use self::presenter::{Order, Presenter};
 use self::swapchain::Swapchain;
 use crate::gpu::Gpu;
+use crate::overlay::Overlay;
 use crate::session::{FfmpegOpener, Screen, Shared, Waker};
 use crate::win::{Event, Timer};
 
@@ -53,15 +54,21 @@ pub struct D3dSurface {
 
 /// What shows video in a window: its surface, and the opener whose sessions
 /// play on it. `window` is the handle of a window that outlives both; `waker`
-/// is called, from any thread, when a session has news.
+/// is called, from any thread, when a session has news. `icons` is the bytes of
+/// the icon font, which live as long as the program.
 pub fn create(
     window: isize,
     size: PixelSize,
     waker: Waker,
+    icons: &'static [u8],
 ) -> Result<(D3dSurface, FfmpegOpener), String> {
     let gpu = Arc::new(Gpu::new()?);
     let swapchain = Swapchain::new(&gpu, window, (size.width, size.height))?;
-    let presenter = Presenter::new(Arc::clone(&gpu), swapchain);
+    // Without it the video still plays, only without the card.
+    let overlay = Overlay::new(Arc::clone(&gpu), icons)
+        .map_err(|error| log_error!("the card cannot be drawn: {error}"))
+        .ok();
+    let presenter = Presenter::new(Arc::clone(&gpu), swapchain, overlay);
     let (orders, received) = channel();
     let bell = Arc::new(Event::new()?);
     let timer = Timer::new()?;
@@ -86,8 +93,13 @@ impl Surface for D3dSurface {
         self.link.send(Order::Resize(size));
     }
 
-    // The card is drawn from task 5.4 on.
-    fn set_overlay(&mut self, _list: DrawList, _revision: u64) {}
+    fn set_overlay(&mut self, list: DrawList, _revision: u64) {
+        self.link.send(Order::Overlay(list));
+    }
+
+    fn set_video_area(&mut self, area: Rect) {
+        self.link.send(Order::VideoArea(area));
+    }
 
     fn set_refresh(&mut self, period: MediaTime) {
         self.link.send(Order::Refresh(period));
